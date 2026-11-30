@@ -26,9 +26,10 @@ class OnboardPage extends StatefulWidget {
 }
 
 class _OnboardPageState extends State<OnboardPage>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final PageController _pageController;
   late final AnimationController _progressController;
+  late final AnimationController _revealController;
   int _currentIndex = 0;
 
   @override
@@ -44,6 +45,10 @@ class _OnboardPageState extends State<OnboardPage>
             _advanceToNextCard();
           }
         });
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    )..addListener(() => setState(() {}));
     _progressController.forward();
   }
 
@@ -70,12 +75,15 @@ class _OnboardPageState extends State<OnboardPage>
   @override
   void dispose() {
     _progressController.dispose();
+    _revealController.dispose();
     _pageController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final isRevealed = _revealController.value >= 0.5;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarIconBrightness: Brightness.light,
@@ -83,68 +91,214 @@ class _OnboardPageState extends State<OnboardPage>
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFF181824),
-        body: Column(
+        body: Stack(
           children: [
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: OnboardPage._slides.length,
-                onPageChanged: _handlePageChanged,
-                itemBuilder: (context, index) {
-                  final slide = OnboardPage._slides[index];
-                  return AnimatedBuilder(
-                    animation: _pageController,
-                    child: OnboardingCard(
-                      color: slide.color,
-                      heading: slide.heading,
-                    ),
-                    builder: (context, child) {
-                      final page = _pageController.hasClients
-                          ? (_pageController.page ?? _currentIndex.toDouble())
-                          : _currentIndex.toDouble();
-                      final offset = (index - page).clamp(-1.0, 1.0);
-                      final angle = offset * 5 * (3.141592653589793 / 180);
-                      return Transform.translate(
-                        offset: Offset(offset * 30, 0),
-                        child: Transform.rotate(
-                          angle: angle,
-                          child: child,
-                        ),
-                      );
-                    },
+            Positioned.fill(
+              child: _SignInPanel(revealProgress: _revealController.value),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: screenHeight * 0.90,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragStart: (_) => _revealController.stop(),
+                onVerticalDragUpdate: (details) {
+                  _revealController.value =
+                      (_revealController.value -
+                              details.delta.dy / (screenHeight * 0.22) * 0.55)
+                          .clamp(0.0, 1.0);
+                },
+                onVerticalDragEnd: (details) {
+                  final velocity = details.velocity.pixelsPerSecond.dy;
+                  final shouldOpen =
+                      velocity < -300 ||
+                      (velocity <= 300 && _revealController.value >= 0.5);
+                  _revealController.animateTo(
+                    shouldOpen ? 1 : 0,
+                    duration: const Duration(milliseconds: 360),
+                    curve: Curves.easeInOutCubic,
                   );
                 },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 25),
-              child: AnimatedBuilder(
-                animation: _progressController,
-                builder: (context, child) {
-                  return _OnboardProgressIndicator(
-                    itemCount: OnboardPage._slides.length,
-                    activeIndex: _currentIndex,
-                    progress: _progressController.value,
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 48),
-              child: FractionallySizedBox(
-                widthFactor: 0.65,
-                child: FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF444358),
-                    foregroundColor: Colors.white,
+                child: Transform.translate(
+                  offset: Offset(
+                    0,
+                    -screenHeight * 0.22 * _revealController.value,
                   ),
-                  onPressed: () {},
-                  icon: const Icon(Icons.person_outline),
-                  label: const Text('Sign Up / Sign In'),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: PageView.builder(
+                          controller: _pageController,
+                          itemCount: OnboardPage._slides.length,
+                          onPageChanged: _handlePageChanged,
+                          itemBuilder: (context, index) {
+                            final slide = OnboardPage._slides[index];
+                            return AnimatedBuilder(
+                              animation: _pageController,
+                              child: OnboardingCard(
+                                color: slide.color,
+                                heading: slide.heading,
+                              ),
+                              builder: (context, child) {
+                                final page = _pageController.hasClients
+                                    ? (_pageController.page ??
+                                          _currentIndex.toDouble())
+                                    : _currentIndex.toDouble();
+                                final offset = (index - page).clamp(-1.0, 1.0);
+                                final angle =
+                                    offset * 5 * (3.141592653589793 / 180);
+                                return Transform.translate(
+                                  offset: Offset(offset * 30, 0),
+                                  child: Transform.rotate(
+                                    angle: angle,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2, bottom: 48),
+                        child: Opacity(
+                          opacity: (1 - _revealController.value).clamp(
+                            0.0,
+                            1.0,
+                          ),
+                          child: AnimatedBuilder(
+                            animation: _progressController,
+                            builder: (context, child) =>
+                                _OnboardProgressIndicator(
+                                  itemCount: OnboardPage._slides.length,
+                                  activeIndex: _currentIndex,
+                                  progress: _progressController.value,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 28,
+              right: 28,
+              bottom: 32,
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClipRect(
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        heightFactor: _revealController.value,
+                        child: FractionallySizedBox(
+                          widthFactor: 0.75,
+                          child: FilledButton.icon(
+                            onPressed: () {},
+                            icon: const Icon(Icons.g_mobiledata, size: 26),
+                            label: const Text('Continue with Google'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFF7F6FA),
+                              foregroundColor: const Color(0xFF242332),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    FractionallySizedBox(
+                      widthFactor: 0.75,
+                      child: FilledButton.icon(
+                        onPressed: () => _revealController.animateTo(
+                          1,
+                          duration: const Duration(milliseconds: 360),
+                          curve: Curves.easeInOutCubic,
+                        ),
+                        icon: Icon(
+                          isRevealed
+                              ? Icons.mail_outline
+                              : Icons.person_outline,
+                          size: 18,
+                        ),
+                        label: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: Text(
+                            isRevealed
+                                ? 'Continue with email'
+                                : 'Sign Up / Sign In',
+                            key: ValueKey(isRevealed),
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF444358),
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SignInPanel extends StatelessWidget {
+  const _SignInPanel({required this.revealProgress});
+
+  final double revealProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 175),
+          child: AnimatedOpacity(
+            opacity: ((revealProgress - 0.15) / 0.5).clamp(0.0, 1.0),
+            duration: const Duration(milliseconds: 80),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.keyboard_arrow_down,
+                  color: Color(0xFF858598),
+                  size: 32,
+                ),
+                const SizedBox(height: 22),
+                const Text(
+                  'Let’s get started',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFFF7F6FA),
+                    fontSize: 36,
+                    fontFamily: 'Montaga',
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -1,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Sign in to get things done - your tasks, notes, and meetings all in one place.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF9998AA),
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
