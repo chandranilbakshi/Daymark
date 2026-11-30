@@ -201,7 +201,11 @@ class _OnboardPageState extends State<OnboardPage>
                           widthFactor: 0.75,
                           child: FilledButton.icon(
                             onPressed: () {},
-                            icon: const Icon(Icons.g_mobiledata, size: 26),
+                            icon: Image.asset(
+                              'assets/icons/google.png',
+                              width: 18,
+                              height: 18,
+                            ),
                             label: const Text(
                               'Continue with Google',
                               style: TextStyle(
