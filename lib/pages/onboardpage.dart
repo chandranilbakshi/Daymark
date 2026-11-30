@@ -55,7 +55,17 @@ class _OnboardPageState extends State<OnboardPage>
   void _advanceToNextCard() {
     if (!mounted || !_pageController.hasClients) return;
 
-    final nextIndex = (_currentIndex + 1) % OnboardPage._slides.length;
+    if (_currentIndex == OnboardPage._slides.length - 1) {
+      _progressController.stop();
+      _revealController.animateTo(
+        1,
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeInOutCubic,
+      );
+      return;
+    }
+
+    final nextIndex = _currentIndex + 1;
     unawaited(
       _pageController.animateToPage(
         nextIndex,
@@ -180,6 +190,30 @@ class _OnboardPageState extends State<OnboardPage>
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 80,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: _revealController.value,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0x88181824),
+                          Color(0x00181824),
+                        ],
+                        stops: [0, 1],
+                      ),
+                    ),
                   ),
                 ),
               ),
