@@ -202,7 +202,12 @@ class _OnboardPageState extends State<OnboardPage>
                           child: FilledButton.icon(
                             onPressed: () {},
                             icon: const Icon(Icons.g_mobiledata, size: 26),
-                            label: const Text('Continue with Google'),
+                            label: const Text(
+                              'Continue with Google',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                              ),
+                            ),
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFFF7F6FA),
                               foregroundColor: const Color(0xFF242332),
@@ -232,6 +237,9 @@ class _OnboardPageState extends State<OnboardPage>
                                 ? 'Continue with email'
                                 : 'Sign Up / Sign In',
                             key: ValueKey(isRevealed),
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                            ),
                           ),
                         ),
                         style: FilledButton.styleFrom(
@@ -262,7 +270,7 @@ class _SignInPanel extends StatelessWidget {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 0, 28, 175),
+          padding: const EdgeInsets.fromLTRB(40, 0, 40, 175),
           child: AnimatedOpacity(
             opacity: ((revealProgress - 0.15) / 0.5).clamp(0.0, 1.0),
             duration: const Duration(milliseconds: 80),
@@ -292,6 +300,7 @@ class _SignInPanel extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Color(0xFF9998AA),
+                    fontFamily: 'Inter',
                     fontSize: 14,
                     height: 1.4,
                   ),
