@@ -22,3 +22,6 @@ flutter:
     - family: Montaga
       fonts:
         - asset: assets/fonts/Montaga-Regular.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-VariableFont_opsz,wght.ttf
