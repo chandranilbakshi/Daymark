@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:first_app/pages/name_page.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -107,6 +108,10 @@ class _OnboardPageState extends State<OnboardPage>
     final email = _emailTextController.text.trim();
     // TODO: call your send-magic-link API with [email].
     debugPrint('Send link to $email');
+    _emailFocus.unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const NamePage()),
+    );
   }
 
   @override
@@ -190,7 +195,7 @@ class _OnboardPageState extends State<OnboardPage>
                     offset: Offset(
                       0,
                       -screenHeight * 0.22 * _revealController.value -
-                          keyboard * 0.9,
+                          keyboard * 0.85,
                     ),
                     child: Column(
                       children: [
@@ -452,7 +457,7 @@ class _EmailPanel extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         const Text(
           'Enter your\nemail address',
           textAlign: TextAlign.center,
@@ -471,8 +476,8 @@ class _EmailPanel extends StatelessWidget {
           builder: (context, value, _) {
             final valid = _emailRegex.hasMatch(value.text.trim());
             return Container(
-              height: 52,
-              padding: const EdgeInsets.only(left: 20, right: 6),
+              height: 45,
+              padding: const EdgeInsets.only(left: 15, right: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFF242332),
                 borderRadius: BorderRadius.circular(26),
@@ -516,8 +521,8 @@ class _EmailPanel extends StatelessWidget {
                           ? const Color(0xFF444358)
                           : const Color(0xFF2F2E3F),
                       shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                      minimumSize: const Size(0, 35),
                     ),
                     child: const Text(
                       'Send link',
