@@ -195,7 +195,7 @@ class _OnboardPageState extends State<OnboardPage>
                     offset: Offset(
                       0,
                       -screenHeight * 0.22 * _revealController.value -
-                          keyboard * 0.85,
+                          keyboard * 0.9,
                     ),
                     child: Column(
                       children: [
@@ -459,12 +459,12 @@ class _EmailPanel extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         const Text(
-          'Enter your\nemail address',
+          'Enter your email address',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: Color(0xFFF7F6FA),
             fontSize: 36,
-            height: 1.05,
+            height: 1.25,
             fontFamily: 'Montaga',
             fontWeight: FontWeight.w700,
             letterSpacing: -1,
