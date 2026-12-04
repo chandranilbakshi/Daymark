@@ -172,7 +172,7 @@ class _OnboardPageState extends State<OnboardPage>
                         ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.only(top: 2, bottom: 48),
+                        padding: const EdgeInsets.only(bottom: 28),
                         child: Opacity(
                           opacity: (1 - _revealController.value).clamp(
                             0.0,
@@ -227,62 +227,90 @@ class _OnboardPageState extends State<OnboardPage>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ClipRect(
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        heightFactor: _revealController.value,
-                        child: FractionallySizedBox(
-                          widthFactor: 0.75,
-                          child: FilledButton.icon(
-                            onPressed: () {},
-                            icon: Image.asset(
-                              'assets/icons/google.png',
-                              width: 18,
-                              height: 18,
+                    AnimatedOpacity(
+                      opacity: ((_revealController.value - 0.05) / 0.5).clamp(
+                        0.0,
+                        1.0,
+                      ),
+                      duration: const Duration(milliseconds: 80),
+                      child: FractionallySizedBox(
+                        widthFactor: 0.75,
+                        child: FilledButton.icon(
+                          onPressed: () {},
+                          icon: Image.asset(
+                            'assets/icons/google.png',
+                            width: 18,
+                            height: 18,
+                          ),
+                          label: const Text(
+                            'Continue with Google',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
                             ),
-                            label: const Text(
-                              'Continue with Google',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                              ),
-                            ),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFF7F6FA),
-                              foregroundColor: const Color(0xFF242332),
-                            ),
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFF7F6FA),
+                            foregroundColor: const Color(0xFF242332),
                           ),
                         ),
                       ),
                     ),
                     FractionallySizedBox(
                       widthFactor: 0.75,
-                      child: FilledButton.icon(
+                      child: FilledButton(
                         onPressed: () => _revealController.animateTo(
                           1,
                           duration: const Duration(milliseconds: 360),
                           curve: Curves.easeInOutCubic,
                         ),
-                        icon: Icon(
-                          isRevealed
-                              ? Icons.mail_outline
-                              : Icons.person_outline,
-                          size: 18,
-                        ),
-                        label: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 180),
-                          child: Text(
-                            isRevealed
-                                ? 'Continue with email'
-                                : 'Sign Up / Sign In',
-                            key: ValueKey(isRevealed),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                            ),
-                          ),
-                        ),
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF444358),
                           foregroundColor: Colors.white,
+                        ),
+                        child: ClipRect(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 260),
+                            switchInCurve: Curves.easeInOutCubic,
+                            switchOutCurve: Curves.easeInOutCubic,
+                            transitionBuilder: (child, animation) {
+                              final isEmailLabel =
+                                  (child.key as ValueKey<bool>).value;
+                              final slide = isEmailLabel
+                                  ? Tween<Offset>(
+                                      begin: const Offset(0, 1),
+                                      end: Offset.zero,
+                                    )
+                                  : Tween<Offset>(
+                                      begin: const Offset(0, -1),
+                                      end: Offset.zero,
+                                    );
+                              return SlideTransition(
+                                position: animation.drive(slide),
+                                child: child,
+                              );
+                            },
+                            child: Row(
+                              key: ValueKey(isRevealed),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isRevealed
+                                      ? Icons.mail_outline
+                                      : Icons.person_outline,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  isRevealed
+                                      ? 'Continue with email'
+                                      : 'Sign Up / Sign In',
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -308,7 +336,7 @@ class _SignInPanel extends StatelessWidget {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(40, 0, 40, 175),
+          padding: const EdgeInsets.fromLTRB(40, 0, 40, 160),
           child: AnimatedOpacity(
             opacity: ((revealProgress - 0.15) / 0.5).clamp(0.0, 1.0),
             duration: const Duration(milliseconds: 80),
@@ -320,7 +348,7 @@ class _SignInPanel extends StatelessWidget {
                   color: Color(0xFF858598),
                   size: 32,
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 10),
                 const Text(
                   'Let’s get started',
                   textAlign: TextAlign.center,
@@ -418,7 +446,7 @@ class OnboardingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 60, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 60, 20, 15),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: color,
