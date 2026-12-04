@@ -189,7 +189,8 @@ class _OnboardPageState extends State<OnboardPage>
                   child: Transform.translate(
                     offset: Offset(
                       0,
-                      -screenHeight * 0.22 * _revealController.value - keyboard,
+                      -screenHeight * 0.22 * _revealController.value -
+                          keyboard * 0.9,
                     ),
                     child: Column(
                       children: [
