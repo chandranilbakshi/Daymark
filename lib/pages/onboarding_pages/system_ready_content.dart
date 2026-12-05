@@ -110,7 +110,7 @@ class SystemReadyContent extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Your Superlist is ready',
+            'Your Daymark is ready',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Color(0xFFF7F6FA),
