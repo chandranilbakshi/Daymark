@@ -139,9 +139,9 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           style: const TextStyle(
             color: Color(0xFFF7F6FA),
             fontFamily: 'Montaga',
-            fontSize: 38,
+            fontSize: 36,
             fontWeight: FontWeight.w700,
-            height: 1.02,
+            height: 1.12,
             letterSpacing: -1,
           ),
         ),
