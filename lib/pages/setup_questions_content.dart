@@ -152,7 +152,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           style: const TextStyle(
             color: Color(0xFF9998AA),
             fontFamily: 'Inter',
-            fontSize: 15,
+            fontSize: 14,
             height: 1.5,
           ),
         ),
