@@ -41,11 +41,11 @@ class _NamePageState extends State<NamePage> {
             const CustomPaint(painter: _NameBackgroundPainter()),
             Center(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 15),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(38, 34, 38, 38),
+                    padding: const EdgeInsets.fromLTRB(38, 30, 38, 30),
                     decoration: BoxDecoration(
                       color: const Color(0xFF242332),
                       borderRadius: BorderRadius.circular(24),
@@ -73,47 +73,55 @@ class _NamePageState extends State<NamePage> {
                           ),
                         ),
                         const SizedBox(height: 26),
-                        Container(
-                          height: 53,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF292839),
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(
-                              color: const Color(0xFF3A394C),
-                              width: 1.5,
-                            ),
-                          ),
+                        SizedBox(
+                          height: 45,
                           child: TextField(
                             controller: _nameController,
+                            textAlignVertical: TextAlignVertical.center,
                             textCapitalization: TextCapitalization.words,
                             textInputAction: TextInputAction.done,
-                            onChanged: (value) => setState(
-                              () => _hasName = value.trim().isNotEmpty,
-                            ),
+                            onChanged: (v) =>
+                                setState(() => _hasName = v.trim().isNotEmpty),
                             onSubmitted: (_) => _continue(),
                             style: const TextStyle(
                               color: Color(0xFFF7F6FA),
                               fontFamily: 'Inter',
-                              fontSize: 16,
+                              fontSize: 15,
                             ),
                             cursorColor: const Color(0xFFF7F6FA),
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               hintText: 'Your name',
-                              hintStyle: TextStyle(
+                              hintStyle: const TextStyle(
                                 color: Color(0xFF858598),
                                 fontFamily: 'Inter',
-                                fontSize: 16,
+                                fontSize: 15,
                               ),
-                              border: InputBorder.none,
-                              isCollapsed: true,
+                              filled: true,
+                              fillColor: const Color(0xFF292839),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(30),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF3A394C),
+                                  width: 1.5,
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(30),
+                                borderSide: const BorderSide(
+                                  color: Color(0xFF6B6985),
+                                  width: 1.5,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 20),
                         SizedBox(
                           width: double.infinity,
-                          height: 44,
+                          height: 35,
                           child: FilledButton(
                             onPressed: _hasName ? _continue : null,
                             style: FilledButton.styleFrom(
@@ -128,7 +136,7 @@ class _NamePageState extends State<NamePage> {
                               'Next',
                               style: TextStyle(
                                 fontFamily: 'Inter',
-                                fontSize: 16,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
