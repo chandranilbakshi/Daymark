@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:first_app/pages/setup_questions_content.dart';
+import 'package:first_app/pages/system_ready_content.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,8 +19,10 @@ class _NamePageState extends State<NamePage> {
   bool _showSetup = false;
   bool _showQuestions = false;
   bool _showCreatingSystem = false;
+  bool _showSystemReady = false;
   bool _acceptedTerms = false;
   bool _receiveUpdates = false;
+  Timer? _creationTimer;
 
   void _continue() {
     final name = _nameController.text.trim();
@@ -35,8 +40,25 @@ class _NamePageState extends State<NamePage> {
     setState(() => _showQuestions = true);
   }
 
+  void _createSystem() {
+    _creationTimer?.cancel();
+    setState(() => _showCreatingSystem = true);
+    _creationTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _showSystemReady = true);
+    });
+  }
+
+  void _backToQuestions() {
+    _creationTimer?.cancel();
+    setState(() {
+      _showCreatingSystem = false;
+      _showSystemReady = false;
+    });
+  }
+
   @override
   void dispose() {
+    _creationTimer?.cancel();
     _nameController.dispose();
     super.dispose();
   }
@@ -75,13 +97,30 @@ class _NamePageState extends State<NamePage> {
                       ],
                     ),
                     child: _showQuestions
-                        ? _showCreatingSystem
-                              ? const _SystemCreatingContent()
-                              : SetupQuestionsContent(
-                                  onComplete: () => setState(
-                                    () => _showCreatingSystem = true,
+                        ? SizedBox(
+                            width: double.infinity,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Offstage(
+                                  offstage:
+                                      _showCreatingSystem || _showSystemReady,
+                                  child: SetupQuestionsContent(
+                                    onComplete: _createSystem,
                                   ),
-                                )
+                                ),
+                                if (_showSystemReady)
+                                  SystemReadyContent(
+                                    onBack: _backToQuestions,
+                                    onDone: () => Navigator.of(context).pop(
+                                      _nameController.text.trim(),
+                                    ),
+                                  )
+                                else if (_showCreatingSystem)
+                                  const _SystemCreatingContent(),
+                              ],
+                            ),
+                          )
                         : Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
