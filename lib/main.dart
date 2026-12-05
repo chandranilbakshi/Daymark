@@ -1,4 +1,4 @@
-import 'package:first_app/pages/onboardpage.dart';
+import 'package:first_app/pages/onboarding_pages/welcome_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -12,7 +12,7 @@ class MainApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: OnboardPage(),
+      home: const WelcomePage(),
     );
   }
 }
