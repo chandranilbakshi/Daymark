@@ -127,7 +127,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                             children: [
                               Text(
                                 _showSetup
-                                    ? "Let's set up your Superlist"
+                                    ? "Let's set up your Daymark"
                                     : _showLegal
                                     ? 'First, the legal bit'
                                     : 'What should we call you?',
@@ -145,7 +145,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                               SizedBox(
                                 child: _showSetup
                                     ? const Text(
-                                        "Answer a few questions and we'll set Superlist up for you. You can change anything later.",
+                                        "Answer a few questions and we'll set Daymark up for you. You can change anything later.",
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                           color: Color(0xFF9998AA),
@@ -200,7 +200,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                               () => _receiveUpdates = value,
                                             ),
                                             label: const Text(
-                                              "I'd like to receive emails about Superlist updates",
+                                              "I'd like to receive emails about Daymark updates",
                                               style: TextStyle(
                                                 color: Color(0xFFF7F6FA),
                                                 fontFamily: 'Inter',
