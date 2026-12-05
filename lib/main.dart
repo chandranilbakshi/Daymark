@@ -1,4 +1,4 @@
-import 'package:first_app/pages/onboarding_pages/welcome_page.dart';
+import 'package:daymark/pages/onboarding_pages/welcome_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
