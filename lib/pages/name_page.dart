@@ -15,6 +15,7 @@ class _NamePageState extends State<NamePage> {
   bool _showLegal = false;
   bool _showSetup = false;
   bool _showQuestions = false;
+  bool _showCreatingSystem = false;
   bool _acceptedTerms = false;
   bool _receiveUpdates = false;
 
@@ -74,20 +75,22 @@ class _NamePageState extends State<NamePage> {
                       ],
                     ),
                     child: _showQuestions
-                        ? SetupQuestionsContent(
-                            onComplete: () => Navigator.of(context).pop(
-                              _nameController.text.trim(),
-                            ),
-                          )
+                        ? _showCreatingSystem
+                              ? const _SystemCreatingContent()
+                              : SetupQuestionsContent(
+                                  onComplete: () => setState(
+                                    () => _showCreatingSystem = true,
+                                  ),
+                                )
                         : Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
                                 _showSetup
-                                    ? "Let's set up your\nSuperlist"
+                                    ? "Let's set up your Superlist"
                                     : _showLegal
                                     ? 'First, the legal bit'
-                                    : 'What should we\ncall you?',
+                                    : 'What should we call you?',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: const Color(0xFFF7F6FA),
@@ -262,6 +265,40 @@ class _NamePageState extends State<NamePage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SystemCreatingContent extends StatelessWidget {
+  const _SystemCreatingContent();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          "We're creating your starting system...",
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFFF7F6FA),
+            fontFamily: 'Montaga',
+            fontSize: 36,
+            fontWeight: FontWeight.w700,
+            height: 1.12,
+            letterSpacing: -1,
+          ),
+        ),
+        SizedBox(height: 30),
+        SizedBox(
+          width: 40,
+          height: 40,
+          child: CircularProgressIndicator(
+            strokeWidth: 4,
+            color: Color(0xFFE74A36),
+          ),
+        ),
+      ],
     );
   }
 }
