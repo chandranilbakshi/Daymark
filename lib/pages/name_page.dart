@@ -64,7 +64,7 @@ class _NamePageState extends State<NamePage> {
                     padding: const EdgeInsets.fromLTRB(38, 30, 38, 30),
                     decoration: BoxDecoration(
                       color: const Color(0xFF242332),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(20),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x660A0A12),

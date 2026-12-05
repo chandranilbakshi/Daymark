@@ -23,7 +23,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
         })
       >[
         (
-          title: 'Which areas of\nyour life do you\nneed help\norganizing?',
+          title: 'Which areas of your life do you need help organizing?',
           description: "Pick as many as apply — we'll add a section with starter lists for each.",
           options: [
             'Work',
@@ -36,7 +36,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           limit: 6,
         ),
         (
-          title: 'Which of these\nsound like you?',
+          title: 'Which of these sound like you?',
           description:
               "Pick up to 3 — we'll tailor your lists and tasks to match.",
           options: [
@@ -55,7 +55,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           limit: 3,
         ),
         (
-          title: 'What are you\nstruggling with\nright now?',
+          title: 'What are you struggling with right now?',
           description:
               'Pick up to 2 — we’ll suggest tasks and reminders to help.',
           options: [
@@ -138,11 +138,11 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: Color(0xFFF7F6FA),
-            fontFamily: 'Inter',
+            fontFamily: 'Montaga',
             fontSize: 38,
             fontWeight: FontWeight.w700,
             height: 1.02,
-            letterSpacing: -1.6,
+            letterSpacing: -1,
           ),
         ),
         const SizedBox(height: 14),
@@ -152,15 +152,15 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           style: const TextStyle(
             color: Color(0xFF9998AA),
             fontFamily: 'Inter',
-            fontSize: 17,
+            fontSize: 15,
             height: 1.5,
           ),
         ),
         const SizedBox(height: 20),
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 9,
-          runSpacing: 9,
+          spacing: 6,
+          runSpacing: 6,
           children: step.options.map((option) {
             final isSelected = selected.contains(option);
             return _SetupChoiceChip(
@@ -218,17 +218,17 @@ class _SetupChoiceChip extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF3A394C) : Colors.transparent,
+          color: selected ? const Color(0xFF442934) : Colors.transparent,
           border: Border.all(
-            color: const Color(0xFF555368),
+            color: selected ? const Color(0xFFe74a54) : Color(0xFF555368),
             width: 1.5,
           ),
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Color(0xFFF7F6FA),
+          style: TextStyle(
+            color: selected ? const Color(0xFFe74a54) : Color(0xFFF7F6FA),
             fontFamily: 'Inter',
             fontSize: 16,
             height: 1.2,
