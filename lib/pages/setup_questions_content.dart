@@ -100,30 +100,30 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
     final canAdvance = _step != 0 || selected.isNotEmpty;
     final buttonLabel = selected.isEmpty
         ? (_step == 0 ? 'Next' : 'Skip')
-        : (_step == _steps.length - 1 ? 'Finish' : 'Next');
+        : (_step == _steps.length - 1 ? 'Create my system' : 'Next');
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 30,
-          child: _step == 0
-              ? null
-              : Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    alignment: Alignment.centerLeft,
-                    onPressed: () => setState(() => _step--),
-                    icon: const Icon(
-                      Icons.chevron_left,
-                      size: 28,
-                      color: Color(0xFF9998AA),
-                    ),
-                  ),
+        if (_step > 0) ...[
+          SizedBox(
+            height: 30,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                alignment: Alignment.centerLeft,
+                onPressed: () => setState(() => _step--),
+                icon: const Icon(
+                  Icons.chevron_left,
+                  size: 28,
+                  color: Color(0xFF9998AA),
                 ),
-        ),
-        const SizedBox(height: 6),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+        ],
         Text(
           'Step ${_step + 1} of 3',
           style: const TextStyle(
@@ -173,7 +173,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
         const SizedBox(height: 22),
         SizedBox(
           width: double.infinity,
-          height: 44,
+          height: 35,
           child: FilledButton(
             onPressed: canAdvance ? _advance : null,
             style: FilledButton.styleFrom(
