@@ -12,6 +12,7 @@ class _NamePageState extends State<NamePage> {
   final _nameController = TextEditingController();
   bool _hasName = false;
   bool _showLegal = false;
+  bool _showSetup = false;
   bool _acceptedTerms = false;
   bool _receiveUpdates = false;
 
@@ -23,7 +24,12 @@ class _NamePageState extends State<NamePage> {
       setState(() => _showLegal = true);
       return;
     }
-    if (_acceptedTerms) Navigator.of(context).pop(name);
+    if (!_showSetup) {
+      if (!_acceptedTerms) return;
+      setState(() => _showSetup = true);
+      return;
+    }
+    Navigator.of(context).pop(name);
   }
 
   @override
@@ -69,7 +75,9 @@ class _NamePageState extends State<NamePage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          _showLegal
+                          _showSetup
+                              ? "Let's set up your\nSuperlist"
+                              : _showLegal
                               ? 'First, the legal bit'
                               : 'What should we\ncall you?',
                           textAlign: TextAlign.center,
@@ -82,9 +90,20 @@ class _NamePageState extends State<NamePage> {
                             letterSpacing: -1,
                           ),
                         ),
-                        SizedBox(height: 26),
+                        SizedBox(height: _showSetup ? 12 : 26),
                         SizedBox(
-                          child: _showLegal
+                          child: _showSetup
+                              ? const Text(
+                                  "Answer a few questions and we'll set Superlist up for you. You can change anything later.",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFF9998AA),
+                                    fontFamily: 'Inter',
+                                    fontSize: 15,
+                                    height: 1.6,
+                                  ),
+                                )
+                              : _showLegal
                               ? Column(
                                   children: [
                                     _LegalOption(
@@ -183,12 +202,14 @@ class _NamePageState extends State<NamePage> {
                                   ),
                                 ),
                         ),
-                        const SizedBox(height: 20),
+                        SizedBox(height: _showSetup ? 35 : 20),
                         SizedBox(
                           width: double.infinity,
                           height: 35,
                           child: FilledButton(
-                            onPressed: (_showLegal ? _acceptedTerms : _hasName)
+                            onPressed:
+                                (_showSetup ||
+                                    (_showLegal ? _acceptedTerms : _hasName))
                                 ? _continue
                                 : null,
                             style: FilledButton.styleFrom(
@@ -199,9 +220,9 @@ class _NamePageState extends State<NamePage> {
                               shape: const StadiumBorder(),
                               elevation: 0,
                             ),
-                            child: const Text(
-                              'Next',
-                              style: TextStyle(
+                            child: Text(
+                              _showSetup ? 'Get started' : 'Next',
+                              style: const TextStyle(
                                 fontFamily: 'Inter',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w500,
