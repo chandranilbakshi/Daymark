@@ -1,5 +1,5 @@
-name: first_app
-description: "A new Flutter project."
+name: daymark
+description: "Keep your tasks, notes, and plans in one place."
 publish_to: 'none'
 version: 0.1.0+1
 
