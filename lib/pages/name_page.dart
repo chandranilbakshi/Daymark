@@ -11,11 +11,19 @@ class NamePage extends StatefulWidget {
 class _NamePageState extends State<NamePage> {
   final _nameController = TextEditingController();
   bool _hasName = false;
+  bool _showLegal = false;
+  bool _acceptedTerms = false;
+  bool _receiveUpdates = false;
 
   void _continue() {
     final name = _nameController.text.trim();
-    if (name.isEmpty) return;
-    Navigator.of(context).pop(name);
+    if (!_showLegal) {
+      if (name.isEmpty) return;
+      FocusScope.of(context).unfocus();
+      setState(() => _showLegal = true);
+      return;
+    }
+    if (_acceptedTerms) Navigator.of(context).pop(name);
   }
 
   @override
@@ -60,11 +68,13 @@ class _NamePageState extends State<NamePage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'What should we\ncall you?',
+                        Text(
+                          _showLegal
+                              ? 'First, the legal bit'
+                              : 'What should we\ncall you?',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFFF7F6FA),
+                            color: const Color(0xFFF7F6FA),
                             fontFamily: 'Montaga',
                             fontSize: 36,
                             fontWeight: FontWeight.w700,
@@ -72,60 +82,117 @@ class _NamePageState extends State<NamePage> {
                             letterSpacing: -1,
                           ),
                         ),
-                        const SizedBox(height: 26),
+                        SizedBox(height: 26),
                         SizedBox(
-                          height: 45,
-                          child: TextField(
-                            controller: _nameController,
-                            textAlignVertical: TextAlignVertical.center,
-                            textCapitalization: TextCapitalization.words,
-                            textInputAction: TextInputAction.done,
-                            onChanged: (v) =>
-                                setState(() => _hasName = v.trim().isNotEmpty),
-                            onSubmitted: (_) => _continue(),
-                            style: const TextStyle(
-                              color: Color(0xFFF7F6FA),
-                              fontFamily: 'Inter',
-                              fontSize: 15,
-                            ),
-                            cursorColor: const Color(0xFFF7F6FA),
-                            decoration: InputDecoration(
-                              hintText: 'Your name',
-                              hintStyle: const TextStyle(
-                                color: Color(0xFF858598),
-                                fontFamily: 'Inter',
-                                fontSize: 15,
-                              ),
-                              filled: true,
-                              fillColor: const Color(0xFF292839),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(30),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFF3A394C),
-                                  width: 1.5,
+                          child: _showLegal
+                              ? Column(
+                                  children: [
+                                    _LegalOption(
+                                      value: _acceptedTerms,
+                                      onChanged: (value) => setState(
+                                        () => _acceptedTerms = value,
+                                      ),
+                                      label: RichText(
+                                        text: const TextSpan(
+                                          style: TextStyle(
+                                            color: Color(0xFFF7F6FA),
+                                            fontFamily: 'Inter',
+                                            fontSize: 14,
+                                            height: 1.5,
+                                          ),
+                                          children: [
+                                            TextSpan(text: 'I agree to the '),
+                                            TextSpan(
+                                              text: 'Terms of Service',
+                                              style: TextStyle(
+                                                decoration:
+                                                    TextDecoration.underline,
+                                              ),
+                                            ),
+                                            TextSpan(text: ' and '),
+                                            TextSpan(
+                                              text: 'Privacy Policy',
+                                              style: TextStyle(
+                                                decoration:
+                                                    TextDecoration.underline,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    _LegalOption(
+                                      value: _receiveUpdates,
+                                      onChanged: (value) => setState(
+                                        () => _receiveUpdates = value,
+                                      ),
+                                      label: const Text(
+                                        "I'd like to receive emails about Superlist updates",
+                                        style: TextStyle(
+                                          color: Color(0xFFF7F6FA),
+                                          fontFamily: 'Inter',
+                                          fontSize: 14,
+                                          height: 1.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : TextField(
+                                  controller: _nameController,
+                                  textAlignVertical: TextAlignVertical.center,
+                                  textCapitalization: TextCapitalization.words,
+                                  textInputAction: TextInputAction.done,
+                                  onChanged: (v) => setState(
+                                    () => _hasName = v.trim().isNotEmpty,
+                                  ),
+                                  onSubmitted: (_) => _continue(),
+                                  style: const TextStyle(
+                                    color: Color(0xFFF7F6FA),
+                                    fontFamily: 'Inter',
+                                    fontSize: 15,
+                                  ),
+                                  cursorColor: const Color(0xFFF7F6FA),
+                                  decoration: InputDecoration(
+                                    hintText: 'Your name',
+                                    hintStyle: const TextStyle(
+                                      color: Color(0xFF858598),
+                                      fontFamily: 'Inter',
+                                      fontSize: 15,
+                                    ),
+                                    filled: true,
+                                    fillColor: const Color(0xFF292839),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(30),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFF3A394C),
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(30),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFF6B6985),
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(30),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFF6B6985),
-                                  width: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
                         ),
                         const SizedBox(height: 20),
                         SizedBox(
                           width: double.infinity,
                           height: 35,
                           child: FilledButton(
-                            onPressed: _hasName ? _continue : null,
+                            onPressed: (_showLegal ? _acceptedTerms : _hasName)
+                                ? _continue
+                                : null,
                             style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFB8B6C1),
+                              backgroundColor: const Color(0xFFE2E1E8),
                               disabledBackgroundColor: const Color(0xFF898791),
                               foregroundColor: const Color(0xFF242332),
                               disabledForegroundColor: const Color(0xFF302F3B),
@@ -150,6 +217,49 @@ class _NamePageState extends State<NamePage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _LegalOption extends StatelessWidget {
+  const _LegalOption({
+    required this.value,
+    required this.onChanged,
+    required this.label,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final Widget label;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onChanged(!value),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 24,
+            height: 24,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(
+              color: value ? const Color(0xFF444358) : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: const Color(0xFF3A394C),
+                width: 1.5,
+              ),
+            ),
+            child: value
+                ? const Icon(Icons.check, size: 18, color: Color(0xFFF7F6FA))
+                : null,
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: label),
+        ],
       ),
     );
   }
