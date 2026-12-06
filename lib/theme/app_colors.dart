@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 abstract final class AppColors {
   static const background = Color(0xFF181824);
+  static const accentColor1 = Color(0xFF242332);
+  static const accentColor2 = Color(0xFFE74A54);
 
   static const textPrimary = Color(0xFFF7F6FA);
   static const textSecondary = Color(0xFF9998AA);
