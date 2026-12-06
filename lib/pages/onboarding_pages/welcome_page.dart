@@ -736,6 +736,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
   late final AnimationController _noteRotationController;
   late final AnimationController _templateController;
   int _typedTemplateChars = 0;
+  bool _templateListComplete = false;
   final List<bool> _templateChecks = List<bool>.filled(6, false);
 
   static const _noteFullText =
@@ -809,6 +810,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
       _stepFour = false;
       _typedChars = 0;
       _typedTemplateChars = 0;
+      _templateListComplete = false;
       _templateChecks.fillRange(0, _templateChecks.length, false);
     });
     _startSequence();
@@ -921,6 +923,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
                     setState(() => _typedTemplateChars++);
                   } else {
                     listTimer.cancel();
+                    setState(() => _templateListComplete = true);
                     _startTemplateStrikethroughs();
                   }
                 },
@@ -1232,27 +1235,41 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
           ],
         const Spacer(),
         Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            padding: _templateListComplete
+                ? const EdgeInsets.all(8)
+                : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
               color: const Color(0xFF242230),
               borderRadius: BorderRadius.circular(999),
             ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _AiOrbIcon(size: 14),
-                SizedBox(width: 7),
-                Text(
-                  'Making...',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: _templateListComplete
+                  ? const SizedBox(
+                      key: ValueKey('generated_orb'),
+                      width: 14,
+                      height: 14,
+                      child: _AiOrbIcon(size: 14),
+                    )
+                  : const Row(
+                      key: ValueKey('making_label'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _AiOrbIcon(size: 14),
+                        SizedBox(width: 7),
+                        Text(
+                          'Making...',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),
