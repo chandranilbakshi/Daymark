@@ -734,6 +734,9 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
   Timer? _tiltTimer;
   late final AnimationController _tiltController;
   late final AnimationController _noteRotationController;
+  late final AnimationController _templateController;
+  int _typedTemplateChars = 0;
+  final List<bool> _templateChecks = List<bool>.filled(6, false);
 
   static const _noteFullText =
       '• Explore the financial challenges and compare potential solutions\n'
@@ -743,6 +746,15 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
       'Any changes to the items below need to be made before Friday.\n';
   static const _promptFullText =
       'Make an e-comm coffee subscription business plan';
+  static const _templateTitle = 'Summit Roasters';
+  static const _templateItems = <String>[
+    '☕ The basic roast',
+    'Register business name',
+    'Choose subscription tiers',
+    'Confirm coffee suppliers',
+    'Set shipping costs',
+    'Prepare launch email',
+  ];
 
   @override
   void initState() {
@@ -752,6 +764,10 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
       value: 0,
     );
     _noteRotationController = AnimationController.unbounded(
+      vsync: this,
+      value: 0,
+    );
+    _templateController = AnimationController.unbounded(
       vsync: this,
       value: 0,
     );
@@ -773,6 +789,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
       _tiltTimer?.cancel();
       _tiltController.stop();
       _noteRotationController.stop();
+      _templateController.stop();
     }
   }
 
@@ -783,12 +800,16 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
     _tiltController.value = 0;
     _noteRotationController.stop();
     _noteRotationController.value = 0;
+    _templateController.stop();
+    _templateController.value = 0;
     setState(() {
       _stepOne = false;
       _stepTwo = false;
       _stepThree = false;
       _stepFour = false;
       _typedChars = 0;
+      _typedTemplateChars = 0;
+      _templateChecks.fillRange(0, _templateChecks.length, false);
     });
     _startSequence();
   }
@@ -859,6 +880,21 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
         }
       });
     } else {
+      _tiltTimer = Timer(const Duration(milliseconds: 200), () {
+        if (!mounted || !widget.isActive) return;
+        _templateController.animateWith(
+          SpringSimulation(
+            const SpringDescription(
+              mass: 1,
+              stiffness: 240,
+              damping: 18,
+            ),
+            0,
+            1,
+            0,
+          ),
+        );
+      });
       _timer = Timer(const Duration(milliseconds: 350), () {
         if (!mounted) return;
         setState(() => _stepOne = true);
@@ -868,17 +904,47 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
             setState(() => _typedChars++);
           } else {
             timer.cancel();
-            _timer = Timer(const Duration(milliseconds: 450), () {
+            _timer = Timer(const Duration(milliseconds: 250), () {
               if (!mounted) return;
               setState(() => _stepTwo = true);
-              _timer = Timer(const Duration(milliseconds: 650), () {
-                if (mounted) setState(() => _stepThree = true);
-              });
+              final templateTextLength =
+                  _templateTitle.length +
+                  _templateItems.fold<int>(
+                    0,
+                    (length, item) => length + item.length,
+                  );
+              _timer = Timer.periodic(
+                const Duration(milliseconds: 14),
+                (listTimer) {
+                  if (!mounted) return;
+                  if (_typedTemplateChars < templateTextLength) {
+                    setState(() => _typedTemplateChars++);
+                  } else {
+                    listTimer.cancel();
+                    _startTemplateStrikethroughs();
+                  }
+                },
+              );
             });
           }
         });
       });
     }
+  }
+
+  void _startTemplateStrikethroughs() {
+    const indicesToCheck = [1, 2, 4];
+
+    void checkNext(int index) {
+      if (index >= indicesToCheck.length) return;
+      _timer = Timer(const Duration(milliseconds: 250), () {
+        if (!mounted || !widget.isActive) return;
+        setState(() => _templateChecks[indicesToCheck[index]] = true);
+        checkNext(index + 1);
+      });
+    }
+
+    checkNext(0);
   }
 
   @override
@@ -888,6 +954,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
     _tiltTimer?.cancel();
     _tiltController.dispose();
     _noteRotationController.dispose();
+    _templateController.dispose();
     super.dispose();
   }
 
@@ -1103,109 +1170,166 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
     );
   }
 
+  Widget _buildGeneratedTemplateList() {
+    int visibleCount(String text, int start) {
+      final count = _typedTemplateChars - start;
+      if (count <= 0) return 0;
+      return count >= text.length ? text.length : count;
+    }
+
+    final titleCount = visibleCount(_templateTitle, 0);
+    var nextStart = _templateTitle.length;
+    final itemCounts = <int>[];
+    for (final item in _templateItems) {
+      itemCounts.add(visibleCount(item, nextStart));
+      nextStart += item.length;
+    }
+    final titleIsTyping = titleCount < _templateTitle.length;
+    var activeItem = -1;
+    if (!titleIsTyping) {
+      for (var index = 0; index < _templateItems.length; index++) {
+        if (itemCounts[index] < _templateItems[index].length) {
+          activeItem = index;
+          break;
+        }
+      }
+    }
+
+    return Column(
+      key: const ValueKey('summit_roasters'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: _templateTitle.substring(0, titleCount)),
+              if (titleIsTyping)
+                TextSpan(
+                  text: _cursorVisible ? '|' : ' ',
+                  style: const TextStyle(
+                    color: Color(0xFFC93438),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          style: const TextStyle(
+            color: Color(0xFF1A1924),
+            fontFamily: 'Inter',
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        for (var index = 0; index < _templateItems.length; index++)
+          if (itemCounts[index] > 0 || activeItem == index) ...[
+            SizedBox(height: index == 0 ? 12 : 5),
+            _CheckItem(
+              label: _templateItems[index].substring(0, itemCounts[index]),
+              checked: _templateChecks[index],
+              showCursor: activeItem == index,
+              cursorVisible: _cursorVisible,
+            ),
+          ],
+        const Spacer(),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF242230),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _AiOrbIcon(size: 14),
+                SizedBox(width: 7),
+                Text(
+                  'Making...',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildAiTemplateCard() {
     final promptShown = _promptFullText.substring(0, _typedChars);
     return SizedBox(
-      width: 265,
+      width: 225,
       height: 295,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned(
-            left: -10,
-            top: 38,
-            bottom: 24,
-            width: 34,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: _stepTwo
-                      ? [const Color(0xFF8D6E63), const Color(0xFF4E342E)]
-                      : [const Color(0xFF9FA8DA), const Color(0xFF5C6BC0)],
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 260,
+            child: AnimatedBuilder(
+              animation: _templateController,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: _stepTwo
+                        ? [const Color(0xFF8D6E63), const Color(0xFF4E342E)]
+                        : [const Color(0xFF9FA8DA), const Color(0xFF5C6BC0)],
+                  ),
                 ),
               ),
+              builder: (context, child) {
+                final progress = _templateController.value;
+                return Transform.rotate(
+                  alignment: Alignment.bottomLeft,
+                  angle: -0.06 * progress,
+                  child: child,
+                );
+              },
             ),
           ),
           Positioned.fill(
-            child: _PaperSheet(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                child: !_stepTwo
-                    ? Column(
-                        key: const ValueKey('new_list'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
-                          Text(
-                            'New list',
-                            style: TextStyle(
-                              color: Color(0xFF1A1924),
-                              fontFamily: 'Inter',
-                              fontSize: 21,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        key: const ValueKey('summit_roasters'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Summit Roasters',
-                            style: TextStyle(
-                              color: Color(0xFF1A1924),
-                              fontFamily: 'Inter',
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          const _CheckItem(
-                            label: '☕ The basic roast',
-                            checked: false,
-                          ),
-                          const SizedBox(height: 8),
-                          _CheckItem(
-                            label: 'Register business name',
-                            checked: _stepThree,
-                          ),
-                          const Spacer(),
-                          Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF242230),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _AiOrbIcon(size: 14),
-                                  SizedBox(width: 7),
-                                  Text(
-                                    'Making...',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontFamily: 'Inter',
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
+            child: AnimatedBuilder(
+              animation: _templateController,
+              child: _PaperSheet(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: !_stepTwo
+                      ? Column(
+                          key: const ValueKey('new_list'),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            Text(
+                              'New list',
+                              style: TextStyle(
+                                color: Color(0xFF1A1924),
+                                fontFamily: 'Inter',
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        )
+                      : _buildGeneratedTemplateList(),
+                ),
               ),
+              builder: (context, child) {
+                final progress = _templateController.value;
+                return Transform.rotate(
+                  alignment: Alignment.bottomLeft,
+                  angle: 0.055 * progress,
+                  child: child,
+                );
+              },
             ),
           ),
           Positioned(
@@ -1334,11 +1458,15 @@ class _CheckItem extends StatelessWidget {
     required this.label,
     required this.checked,
     this.badge,
+    this.showCursor = false,
+    this.cursorVisible = true,
   });
 
   final String label;
   final bool checked;
   final String? badge;
+  final bool showCursor;
+  final bool cursorVisible;
 
   @override
   Widget build(BuildContext context) {
@@ -1368,17 +1496,29 @@ class _CheckItem extends StatelessWidget {
             tween: Tween<double>(begin: 0, end: checked ? 1 : 0),
             duration: const Duration(milliseconds: 800),
             curve: Curves.easeOutCubic,
-            child: Text(
-              label,
+            child: RichText(
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: checked
-                    ? const Color(0xFF8E8C9E)
-                    : const Color(0xFF232230),
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+              text: TextSpan(
+                style: TextStyle(
+                  color: checked
+                      ? const Color(0xFF8E8C9E)
+                      : const Color(0xFF232230),
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+                children: [
+                  TextSpan(text: label),
+                  if (showCursor)
+                    TextSpan(
+                      text: cursorVisible ? '|' : ' ',
+                      style: const TextStyle(
+                        color: Color(0xFFC93438),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
               ),
             ),
             builder: (context, progress, text) {
