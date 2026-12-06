@@ -759,7 +759,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
       'Make an e-comm coffee subscription business plan';
   static const _templateTitle = 'Summit Roasters';
   static const _templateItems = <String>[
-    '☕ The basic roast',
+    'The basic roast',
     'Register business name',
     'Choose subscription tiers',
     'Confirm coffee suppliers',
