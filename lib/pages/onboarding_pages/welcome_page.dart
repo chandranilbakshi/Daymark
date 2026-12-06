@@ -36,6 +36,7 @@ class _WelcomePageState extends State<WelcomePage>
   final _emailTextController = TextEditingController();
   final _emailFocus = FocusNode();
   int _currentIndex = 0;
+  int _slidePlayToken = 0;
   bool _emailOpen = false;
 
   @override
@@ -88,6 +89,7 @@ class _WelcomePageState extends State<WelcomePage>
   void _handlePageChanged(int index) {
     setState(() {
       _currentIndex = index;
+      _slidePlayToken++;
     });
     _progressController.forward(from: 0);
   }
@@ -149,7 +151,6 @@ class _WelcomePageState extends State<WelcomePage>
           resizeToAvoidBottomInset: false,
           body: Stack(
             children: [
-              // Sign-in text panel (fades out when email mode opens).
               Positioned.fill(
                 child: IgnorePointer(
                   ignoring: email > 0.01,
@@ -161,7 +162,6 @@ class _WelcomePageState extends State<WelcomePage>
                   ),
                 ),
               ),
-              // Cards + progress indicator.
               Positioned(
                 top: 0,
                 left: 0,
@@ -207,9 +207,15 @@ class _WelcomePageState extends State<WelcomePage>
                             onPageChanged: _handlePageChanged,
                             itemBuilder: (context, index) {
                               final slide = WelcomePage._slides[index];
+                              final isActive = index == _currentIndex;
                               return AnimatedBuilder(
                                 animation: _pageController,
                                 child: OnboardingCard(
+                                  key: ValueKey(
+                                    'card_${index}_$_slidePlayToken',
+                                  ),
+                                  slideIndex: index,
+                                  isActive: isActive,
                                   color: slide.color,
                                   heading: slide.heading,
                                 ),
@@ -259,7 +265,6 @@ class _WelcomePageState extends State<WelcomePage>
                   ),
                 ),
               ),
-              // Top gradient.
               Positioned(
                 top: 0,
                 left: 0,
@@ -284,7 +289,6 @@ class _WelcomePageState extends State<WelcomePage>
                   ),
                 ),
               ),
-              // Sign-in buttons (fade out when email mode opens).
               Positioned(
                 left: 28,
                 right: 28,
@@ -393,7 +397,6 @@ class _WelcomePageState extends State<WelcomePage>
                   ),
                 ),
               ),
-              // Email panel (fades in, rides above the keyboard).
               Positioned(
                 left: 28,
                 right: 28,
@@ -651,41 +654,675 @@ class _OnboardProgressIndicator extends StatelessWidget {
 class OnboardingCard extends StatelessWidget {
   const OnboardingCard({
     super.key,
+    required this.slideIndex,
+    required this.isActive,
     required this.color,
     required this.heading,
   });
 
+  final int slideIndex;
+  final bool isActive;
   final Color color;
   final String heading;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 60, 20, 15),
+      padding: const EdgeInsets.fromLTRB(20, 56, 20, 12),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 95, 20, 24),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Text(
-              heading,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFFF2F0F3),
-                fontSize: 30,
-                fontFamily: 'Montaga',
-                fontWeight: FontWeight.w600,
-                height: 1.08,
-                letterSpacing: 0.5,
+          padding: const EdgeInsets.fromLTRB(22, 76, 22, 22),
+          child: Column(
+            children: [
+              Text(
+                heading,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFF7F6FA),
+                  fontSize: 28,
+                  fontFamily: 'Montaga',
+                  fontWeight: FontWeight.w600,
+                  height: 1.12,
+                  letterSpacing: 0.2,
+                ),
               ),
-            ),
+              const SizedBox(height: 24),
+              Expanded(
+                child: Center(
+                  child: _CardPreviewAnimation(
+                    slideIndex: slideIndex,
+                    isActive: isActive,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CardPreviewAnimation extends StatefulWidget {
+  const _CardPreviewAnimation({
+    required this.slideIndex,
+    required this.isActive,
+  });
+
+  final int slideIndex;
+  final bool isActive;
+
+  @override
+  State<_CardPreviewAnimation> createState() => _CardPreviewAnimationState();
+}
+
+class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
+  bool _stepOne = false;
+  bool _stepTwo = false;
+  bool _stepThree = false;
+  int _typedChars = 0;
+  bool _cursorVisible = true;
+  Timer? _timer;
+  Timer? _cursorTimer;
+
+  static const _noteFullText =
+      '• Explore the financial challenges and compare potential solutions\n'
+      '• Next week Ade needs to present to the board to get buy-in\n\n'
+      'Upcoming events\n'
+      'Any changes to the items below need to be made before Friday.';
+  static const _promptFullText =
+      'Make an e-comm coffee subscription business plan';
+
+  @override
+  void initState() {
+    super.initState();
+    _cursorTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (mounted && widget.isActive) {
+        setState(() => _cursorVisible = !_cursorVisible);
+      }
+    });
+    if (widget.isActive) _startSequence();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CardPreviewAnimation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _resetAndStart();
+    } else if (!widget.isActive && oldWidget.isActive) {
+      _timer?.cancel();
+    }
+  }
+
+  void _resetAndStart() {
+    _timer?.cancel();
+    setState(() {
+      _stepOne = false;
+      _stepTwo = false;
+      _stepThree = false;
+      _typedChars = 0;
+    });
+    _startSequence();
+  }
+
+  void _startSequence() {
+    if (widget.slideIndex == 0) {
+      _timer = Timer(const Duration(milliseconds: 180), () {
+        if (!mounted) return;
+        setState(() => _stepOne = true);
+        _timer = Timer(const Duration(milliseconds: 750), () {
+          if (!mounted) return;
+          setState(() => _stepTwo = true);
+          _timer = Timer(const Duration(milliseconds: 750), () {
+            if (mounted) setState(() => _stepThree = true);
+          });
+        });
+      });
+    } else if (widget.slideIndex == 1) {
+      _timer = Timer.periodic(const Duration(milliseconds: 22), (timer) {
+        if (!mounted) return;
+        if (_typedChars < _noteFullText.length) {
+          setState(() => _typedChars++);
+        } else {
+          timer.cancel();
+        }
+      });
+    } else {
+      _timer = Timer(const Duration(milliseconds: 350), () {
+        if (!mounted) return;
+        setState(() => _stepOne = true);
+        _timer = Timer.periodic(const Duration(milliseconds: 28), (timer) {
+          if (!mounted) return;
+          if (_typedChars < _promptFullText.length) {
+            setState(() => _typedChars++);
+          } else {
+            timer.cancel();
+            _timer = Timer(const Duration(milliseconds: 450), () {
+              if (!mounted) return;
+              setState(() => _stepTwo = true);
+              _timer = Timer(const Duration(milliseconds: 650), () {
+                if (mounted) setState(() => _stepThree = true);
+              });
+            });
+          }
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _cursorTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.slideIndex == 0) return _buildTaskCard();
+    if (widget.slideIndex == 1) return _buildNoteCard();
+    return _buildAiTemplateCard();
+  }
+
+  Widget _buildTaskCard() {
+    return AnimatedSlide(
+      offset: _stepOne ? Offset.zero : const Offset(0, 0.08),
+      duration: const Duration(milliseconds: 340),
+      curve: Curves.easeOutCubic,
+      child: AnimatedOpacity(
+        opacity: _stepOne ? 1 : 0,
+        duration: const Duration(milliseconds: 300),
+        child: SizedBox(
+          width: 255,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: -10,
+                height: 44,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFB47B), Color(0xFFFF7A90)],
+                    ),
+                  ),
+                ),
+              ),
+              _PaperSheet(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _MiniShareHeader(),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Daily To-Do',
+                      style: TextStyle(
+                        color: Color(0xFF1A1924),
+                        fontFamily: 'Inter',
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _CheckItem(
+                      label: 'Daily design check-in',
+                      checked: _stepTwo,
+                    ),
+                    const SizedBox(height: 8),
+                    _CheckItem(
+                      label: 'Revise user flow diagram',
+                      checked: _stepThree,
+                      badge: 'Today',
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Also worth noting that we might need to do some exploratory work.',
+                      style: TextStyle(
+                        color: Color(0xFF5D5B6E),
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'To-dos for everyone',
+                      style: TextStyle(
+                        color: Color(0xFF1A1924),
+                        fontFamily: 'Inter',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const _CheckItem(
+                      label: 'Publish the design system',
+                      checked: false,
+                    ),
+                    const SizedBox(height: 6),
+                    const _CheckItem(
+                      label: 'Prepare branding assets',
+                      checked: false,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoteCard() {
+    final visibleNote = _noteFullText.substring(0, _typedChars);
+    return SizedBox(
+      width: 255,
+      height: 295,
+      child: _PaperSheet(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _MiniShareHeader(),
+            const SizedBox(height: 10),
+            const Text(
+              'Team Sync',
+              style: TextStyle(
+                color: Color(0xFF1A1924),
+                fontFamily: 'Inter',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: RichText(
+                  text: TextSpan(
+                    style: const TextStyle(
+                      color: Color(0xFF282736),
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      height: 1.45,
+                    ),
+                    children: [
+                      TextSpan(text: visibleNote),
+                      TextSpan(
+                        text: _cursorVisible ? '|' : ' ',
+                        style: const TextStyle(
+                          color: Color(0xFFC93438),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAiTemplateCard() {
+    final promptShown = _promptFullText.substring(0, _typedChars);
+    return SizedBox(
+      width: 265,
+      height: 295,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -10,
+            top: 38,
+            bottom: 24,
+            width: 34,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: _stepTwo
+                      ? [const Color(0xFF8D6E63), const Color(0xFF4E342E)]
+                      : [const Color(0xFF9FA8DA), const Color(0xFF5C6BC0)],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: _PaperSheet(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: !_stepTwo
+                    ? Column(
+                        key: const ValueKey('new_list'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          _MiniShareHeader(),
+                          SizedBox(height: 14),
+                          Text(
+                            'New list',
+                            style: TextStyle(
+                              color: Color(0xFF1A1924),
+                              fontFamily: 'Inter',
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        key: const ValueKey('summit_roasters'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _MiniShareHeader(),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Summit Roasters',
+                            style: TextStyle(
+                              color: Color(0xFF1A1924),
+                              fontFamily: 'Inter',
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const _CheckItem(
+                            label: '☕ The basic roast',
+                            checked: false,
+                          ),
+                          const SizedBox(height: 8),
+                          _CheckItem(
+                            label: 'Register business name',
+                            checked: _stepThree,
+                          ),
+                          const Spacer(),
+                          Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF242230),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _AiOrbIcon(size: 14),
+                                  SizedBox(width: 7),
+                                  Text(
+                                    'Making...',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontFamily: 'Inter',
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -8,
+            right: -8,
+            bottom: 18,
+            child: AnimatedSlide(
+              offset: _stepOne && !_stepTwo
+                  ? Offset.zero
+                  : const Offset(0, 0.25),
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              child: AnimatedOpacity(
+                opacity: _stepOne && !_stepTwo ? 1 : 0,
+                duration: const Duration(milliseconds: 220),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF252332),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.28),
+                        blurRadius: 16,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const _AiOrbIcon(size: 16),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: RichText(
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          text: TextSpan(
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              height: 1.3,
+                            ),
+                            children: [
+                              TextSpan(text: promptShown),
+                              TextSpan(
+                                text: _cursorVisible ? '|' : ' ',
+                                style: const TextStyle(
+                                  color: Color(0xFFB39DDB),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.subdirectory_arrow_left_rounded,
+                        color: Color(0xFF9E9CB0),
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaperSheet extends StatelessWidget {
+  const _PaperSheet({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFFFF),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+class _MiniShareHeader extends StatelessWidget {
+  const _MiniShareHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    const colors = [
+      Color(0xFFE57373),
+      Color(0xFF64B5F6),
+      Color(0xFFFFB74D),
+    ];
+    return Row(
+      children: [
+        SizedBox(
+          width: 44,
+          height: 18,
+          child: Stack(
+            children: List.generate(colors.length, (i) {
+              return Positioned(
+                left: i * 12.0,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: colors[i],
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        const SizedBox(width: 6),
+        const Text(
+          'Share',
+          style: TextStyle(
+            color: Color(0xFF8B899C),
+            fontFamily: 'Inter',
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AiOrbIcon extends StatelessWidget {
+  const _AiOrbIcon({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [Color(0xFFEC4899), Color(0xFF8B5CF6), Color(0xFF38BDF8)],
+        ),
+      ),
+    );
+  }
+}
+
+class _CheckItem extends StatelessWidget {
+  const _CheckItem({
+    required this.label,
+    required this.checked,
+    this.badge,
+  });
+
+  final String label;
+  final bool checked;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 15,
+          height: 15,
+          decoration: BoxDecoration(
+            color: checked ? const Color(0xFF5E50B7) : Colors.transparent,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(
+              color: checked
+                  ? const Color(0xFF5E50B7)
+                  : const Color(0xFF9E9CB0),
+              width: 1.4,
+            ),
+          ),
+          child: checked
+              ? const Icon(Icons.check, size: 11, color: Colors.white)
+              : null,
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: checked
+                  ? const Color(0xFF8E8C9E)
+                  : const Color(0xFF232230),
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              decoration: checked ? TextDecoration.lineThrough : null,
+            ),
+          ),
+        ),
+        if (badge != null) ...[
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8EEFF),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              badge!,
+              style: const TextStyle(
+                color: Color(0xFF2563EB),
+                fontFamily: 'Inter',
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
