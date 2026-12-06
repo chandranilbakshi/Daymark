@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'setup_questions_content.dart';
-import 'system_ready_content.dart';
-
+import 'package:daymark/storage/local_session_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../main_pages/home.dart';
 import '../../theme/app_colors.dart';
+import 'setup_questions_content.dart';
+import 'system_ready_content.dart';
 
 class AccountSetupPage extends StatefulWidget {
   const AccountSetupPage({super.key});
@@ -32,6 +33,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
     if (!_showLegal) {
       if (name.isEmpty) return;
       FocusScope.of(context).unfocus();
+      if (!mounted) return;
       setState(() => _showLegal = true);
       return;
     }
@@ -57,6 +59,17 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
       _showCreatingSystem = false;
       _showSystemReady = false;
     });
+  }
+
+  Future<void> _completeSetup() async {
+    await LocalSessionStorage.instance.completeSetup(
+      _nameController.text.trim(),
+    );
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil<void>(
+      MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+      (route) => false,
+    );
   }
 
   @override
@@ -115,9 +128,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                 if (_showSystemReady)
                                   SystemReadyContent(
                                     onBack: _backToQuestions,
-                                    onDone: () => Navigator.of(context).pop(
-                                      _nameController.text.trim(),
-                                    ),
+                                    onDone: _completeSetup,
                                   )
                                 else if (_showCreatingSystem)
                                   const _SystemCreatingContent(),
@@ -220,9 +231,12 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                         textCapitalization:
                                             TextCapitalization.words,
                                         textInputAction: TextInputAction.done,
-                                        onChanged: (v) => setState(
-                                          () => _hasName = v.trim().isNotEmpty,
-                                        ),
+                                        onChanged: (v) {
+                                          setState(
+                                            () =>
+                                                _hasName = v.trim().isNotEmpty,
+                                          );
+                                        },
                                         onSubmitted: (_) => _continue(),
                                         style: const TextStyle(
                                           color: AppColors.textPrimary,

@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'account_setup_page.dart';
-
+import 'package:daymark/storage/local_session_storage.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'account_setup_page.dart';
 import '../../theme/app_colors.dart';
 
 class WelcomePage extends StatefulWidget {
@@ -110,12 +110,14 @@ class _WelcomePageState extends State<WelcomePage>
     _emailController.reverse();
   }
 
-  void _submitEmail() {
+  Future<void> _submitEmail() async {
     final email = _emailTextController.text.trim();
     // TODO: call your send-magic-link API with [email].
     debugPrint('Send link to $email');
+    await LocalSessionStorage.instance.markLoggedIn(email);
+    if (!mounted) return;
     _emailFocus.unfocus();
-    Navigator.of(context).push(
+    Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => const AccountSetupPage()),
     );
   }
