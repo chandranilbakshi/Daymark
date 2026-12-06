@@ -1314,19 +1314,39 @@ class _CheckItem extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: checked
-                  ? const Color(0xFF8E8C9E)
-                  : const Color(0xFF232230),
-              fontFamily: 'Inter',
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              decoration: checked ? TextDecoration.lineThrough : null,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: checked ? 1 : 0),
+            duration: const Duration(milliseconds: 800),
+            curve: Curves.easeOutCubic,
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: checked
+                    ? const Color(0xFF8E8C9E)
+                    : const Color(0xFF232230),
+                fontFamily: 'Inter',
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
+            builder: (context, progress, text) {
+              return Stack(
+                children: [
+                  text!,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _CheckItemStrikePainter(
+                          progress: progress,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         if (badge != null) ...[
@@ -1350,5 +1370,31 @@ class _CheckItem extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+class _CheckItemStrikePainter extends CustomPainter {
+  const _CheckItemStrikePainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final paint = Paint()
+      ..color = const Color(0xFF8E8C9E)
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    final y = size.height * 0.52;
+    canvas.drawLine(
+      Offset(0, y),
+      Offset(size.width * progress, y),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CheckItemStrikePainter oldDelegate) {
+    return progress != oldDelegate.progress;
   }
 }
