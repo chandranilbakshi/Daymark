@@ -821,18 +821,21 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
       _timer = Timer(const Duration(milliseconds: 180), () {
         if (!mounted) return;
         setState(() => _stepOne = true);
-        _tiltController.animateWith(
-          SpringSimulation(
-            const SpringDescription(
-              mass: 1,
-              stiffness: 240,
-              damping: 20,
+        _tiltTimer = Timer(const Duration(milliseconds: 200), () {
+          if (!mounted || !widget.isActive) return;
+          _tiltController.animateWith(
+            SpringSimulation(
+              const SpringDescription(
+                mass: 1,
+                stiffness: 240,
+                damping: 20,
+              ),
+              0,
+              1,
+              0,
             ),
-            0,
-            1,
-            0,
-          ),
-        );
+          );
+        });
         _timer = Timer(const Duration(milliseconds: 750), () {
           if (!mounted) return;
           setState(() => _stepTwo = true);
@@ -976,6 +979,9 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
     // Back card tilts slightly to the right; front card tilts slightly to the left.
     const backTilt = 0.055;
     const frontTilt = -0.055;
+    const pivotX = -0.09302325581395349;
+    const backPivot = Alignment(pivotX, 0.15);
+    const frontPivot = Alignment(pivotX, 0.140625);
 
     return AnimatedSlide(
       offset: _stepOne ? Offset.zero : const Offset(0, 0.08),
@@ -1011,12 +1017,10 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
                 ),
                 builder: (context, child) {
                   final progress = _tiltController.value;
-                  return Transform.translate(
-                    offset: Offset(10 + (1 - progress) * 24, 4),
-                    child: Transform.rotate(
-                      angle: backTilt * progress,
-                      child: child,
-                    ),
+                  return Transform.rotate(
+                    alignment: backPivot,
+                    angle: backTilt * progress,
+                    child: child,
                   );
                 },
               ),
@@ -1091,12 +1095,10 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
                 ),
                 builder: (context, child) {
                   final progress = _tiltController.value;
-                  return Transform.translate(
-                    offset: Offset(-(1 - progress) * 24, 0),
-                    child: Transform.rotate(
-                      angle: frontTilt * progress,
-                      child: child,
-                    ),
+                  return Transform.rotate(
+                    alignment: frontPivot,
+                    angle: frontTilt * progress,
+                    child: child,
                   );
                 },
               ),
