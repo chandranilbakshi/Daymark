@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'account_setup_page.dart';
 
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,7 +47,7 @@ class _WelcomePageState extends State<WelcomePage>
     _progressController =
         AnimationController(
           vsync: this,
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 5),
         )..addStatusListener((status) {
           if (status == AnimationStatus.completed) {
             _advanceToNextCard();
@@ -720,14 +721,17 @@ class _CardPreviewAnimation extends StatefulWidget {
   State<_CardPreviewAnimation> createState() => _CardPreviewAnimationState();
 }
 
-class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
+class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
+    with SingleTickerProviderStateMixin {
   bool _stepOne = false;
   bool _stepTwo = false;
   bool _stepThree = false;
+  bool _stepFour = false;
   int _typedChars = 0;
   bool _cursorVisible = true;
   Timer? _timer;
   Timer? _cursorTimer;
+  late final AnimationController _tiltController;
 
   static const _noteFullText =
       '• Explore the financial challenges and compare potential solutions\n'
@@ -740,6 +744,10 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
   @override
   void initState() {
     super.initState();
+    _tiltController = AnimationController.unbounded(
+      vsync: this,
+      value: 0,
+    );
     _cursorTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (mounted && widget.isActive) {
         setState(() => _cursorVisible = !_cursorVisible);
@@ -755,15 +763,19 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
       _resetAndStart();
     } else if (!widget.isActive && oldWidget.isActive) {
       _timer?.cancel();
+      _tiltController.stop();
     }
   }
 
   void _resetAndStart() {
     _timer?.cancel();
+    _tiltController.stop();
+    _tiltController.value = 0;
     setState(() {
       _stepOne = false;
       _stepTwo = false;
       _stepThree = false;
+      _stepFour = false;
       _typedChars = 0;
     });
     _startSequence();
@@ -774,11 +786,27 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
       _timer = Timer(const Duration(milliseconds: 180), () {
         if (!mounted) return;
         setState(() => _stepOne = true);
+        _tiltController.animateWith(
+          SpringSimulation(
+            const SpringDescription(
+              mass: 1,
+              stiffness: 240,
+              damping: 20,
+            ),
+            0,
+            1,
+            0,
+          ),
+        );
         _timer = Timer(const Duration(milliseconds: 750), () {
           if (!mounted) return;
           setState(() => _stepTwo = true);
           _timer = Timer(const Duration(milliseconds: 750), () {
-            if (mounted) setState(() => _stepThree = true);
+            if (!mounted) return;
+            setState(() => _stepThree = true);
+            _timer = Timer(const Duration(milliseconds: 750), () {
+              if (mounted) setState(() => _stepFour = true);
+            });
           });
         });
       });
@@ -818,6 +846,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
   void dispose() {
     _timer?.cancel();
     _cursorTimer?.cancel();
+    _tiltController.dispose();
     super.dispose();
   }
 
@@ -835,7 +864,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
   Widget _buildTaskCard() {
     // Back card tilts slightly to the right; front card tilts slightly to the left.
     const backTilt = 0.055;
-    const frontTilt = -0.045;
+    const frontTilt = -0.055;
 
     return AnimatedSlide(
       offset: _stepOne ? Offset.zero : const Offset(0, 0.08),
@@ -852,30 +881,37 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
             alignment: Alignment.center,
             children: [
               // Back card tilted to the right.
-              Transform.translate(
-                offset: const Offset(10, 4),
-                child: Transform.rotate(
-                  angle: backTilt,
-                  child: Container(
-                    width: 215,
-                    height: 300,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECEAF6),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.14),
-                          blurRadius: 16,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
+              AnimatedBuilder(
+                animation: _tiltController,
+                child: Container(
+                  width: 215,
+                  height: 300,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFECEAF6),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.14),
+                        blurRadius: 16,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
                   ),
                 ),
+                builder: (context, child) {
+                  final progress = _tiltController.value;
+                  return Transform.translate(
+                    offset: Offset(10 + (1 - progress) * 24, 4),
+                    child: Transform.rotate(
+                      angle: backTilt * progress,
+                      child: child,
+                    ),
+                  );
+                },
               ),
               // Front card tilted to the left.
-              Transform.rotate(
-                angle: frontTilt,
+              AnimatedBuilder(
+                animation: _tiltController,
                 child: SizedBox(
                   width: 215,
                   height: 320,
@@ -906,7 +942,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
                         const SizedBox(height: 8),
                         _CheckItem(
                           label: 'Check accessibility contrast',
-                          checked: _stepThree,
+                          checked: _stepFour,
                           badge: 'Today',
                         ),
                         const SizedBox(height: 10),
@@ -948,6 +984,16 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
                     ),
                   ),
                 ),
+                builder: (context, child) {
+                  final progress = _tiltController.value;
+                  return Transform.translate(
+                    offset: Offset(-(1 - progress) * 24, 0),
+                    child: Transform.rotate(
+                      angle: frontTilt * progress,
+                      child: child,
+                    ),
+                  );
+                },
               ),
             ],
           ),
