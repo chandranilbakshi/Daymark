@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_colors.dart';
+
 class SystemReadyContent extends StatelessWidget {
   const SystemReadyContent({
     super.key,
@@ -103,7 +105,7 @@ class SystemReadyContent extends StatelessWidget {
                 icon: const Icon(
                   Icons.chevron_left,
                   size: 28,
-                  color: Color(0xFF9998AA),
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),
@@ -113,7 +115,7 @@ class SystemReadyContent extends StatelessWidget {
             'Your Daymark is ready',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFFF7F6FA),
+              color: AppColors.textPrimary,
               fontFamily: 'Montaga',
               fontSize: 36,
               fontWeight: FontWeight.w700,
@@ -126,7 +128,7 @@ class SystemReadyContent extends StatelessWidget {
             "We'll organize your lists into sections in your sidebar.",
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF9998AA),
+              color: AppColors.textSecondary,
               fontFamily: 'Inter',
               fontSize: 15,
               height: 1.5,
@@ -156,8 +158,8 @@ class SystemReadyContent extends StatelessWidget {
             child: FilledButton(
               onPressed: onDone,
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFF7F6FA),
-                foregroundColor: const Color(0xFF242332),
+                backgroundColor: AppColors.whiteButtonBackground,
+                foregroundColor: AppColors.whiteButtonForeground,
                 shape: const StadiumBorder(),
                 elevation: 0,
               ),
@@ -176,7 +178,7 @@ class SystemReadyContent extends StatelessWidget {
             'You can rename sections and invite friends, family, or coworkers to any list later.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF9998AA),
+              color: AppColors.textSecondary,
               fontFamily: 'Inter',
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -212,7 +214,7 @@ class _PreviewSection extends StatelessWidget {
               Text(
                 title,
                 style: const TextStyle(
-                  color: Color(0xFF9998AA),
+                  color: AppColors.textSecondary,
                   fontFamily: 'Inter',
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -232,7 +234,7 @@ class _PreviewSection extends StatelessWidget {
                   child: const Text(
                     'Default',
                     style: TextStyle(
-                      color: Color(0xFF9998AA),
+                      color: AppColors.textSecondary,
                       fontFamily: 'Inter',
                       fontSize: 11,
                     ),
@@ -343,7 +345,7 @@ class _PreviewTaskRow extends StatelessWidget {
               Text(
                 task.title,
                 style: const TextStyle(
-                  color: Color(0xFF9998AA),
+                  color: AppColors.textSecondary,
                   fontFamily: 'Inter',
                   fontSize: 13,
                   height: 1.3,

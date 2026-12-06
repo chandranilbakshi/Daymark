@@ -6,6 +6,8 @@ import 'system_ready_content.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_colors.dart';
+
 class AccountSetupPage extends StatefulWidget {
   const AccountSetupPage({super.key});
 
@@ -70,11 +72,11 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
       value: const SystemUiOverlayStyle(
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFF181824),
+        systemNavigationBarColor: AppColors.background,
         systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF181824),
+        backgroundColor: AppColors.background,
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -133,7 +135,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                     : 'What should we call you?',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: const Color(0xFFF7F6FA),
+                                  color: AppColors.textPrimary,
                                   fontFamily: 'Montaga',
                                   fontSize: 36,
                                   fontWeight: FontWeight.w700,
@@ -148,7 +150,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                         "Answer a few questions and we'll set Daymark up for you. You can change anything later.",
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
-                                          color: Color(0xFF9998AA),
+                                          color: AppColors.textSecondary,
                                           fontFamily: 'Inter',
                                           fontSize: 15,
                                           height: 1.6,
@@ -165,7 +167,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                             label: RichText(
                                               text: const TextSpan(
                                                 style: TextStyle(
-                                                  color: Color(0xFFF7F6FA),
+                                                  color: AppColors.textPrimary,
                                                   fontFamily: 'Inter',
                                                   fontSize: 14,
                                                   height: 1.5,
@@ -202,7 +204,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                             label: const Text(
                                               "I'd like to receive emails about Daymark updates",
                                               style: TextStyle(
-                                                color: Color(0xFFF7F6FA),
+                                                color: AppColors.textPrimary,
                                                 fontFamily: 'Inter',
                                                 fontSize: 14,
                                                 height: 1.5,
@@ -223,20 +225,20 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                         ),
                                         onSubmitted: (_) => _continue(),
                                         style: const TextStyle(
-                                          color: Color(0xFFF7F6FA),
+                                          color: AppColors.textPrimary,
                                           fontFamily: 'Inter',
                                           fontSize: 15,
                                         ),
-                                        cursorColor: const Color(0xFFF7F6FA),
+                                        cursorColor: AppColors.textPrimary,
                                         decoration: InputDecoration(
                                           hintText: 'Your name',
                                           hintStyle: const TextStyle(
-                                            color: Color(0xFF858598),
+                                            color: AppColors.textHint,
                                             fontFamily: 'Inter',
                                             fontSize: 15,
                                           ),
                                           filled: true,
-                                          fillColor: const Color(0xFF292839),
+                                          fillColor: AppColors.inputBackground,
                                           contentPadding:
                                               const EdgeInsets.symmetric(
                                                 horizontal: 20,
@@ -246,7 +248,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                               30,
                                             ),
                                             borderSide: const BorderSide(
-                                              color: Color(0xFF3A394C),
+                                              color: AppColors.inputBorder,
                                               width: 1.5,
                                             ),
                                           ),
@@ -255,7 +257,8 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                               30,
                                             ),
                                             borderSide: const BorderSide(
-                                              color: Color(0xFF6B6985),
+                                              color:
+                                                  AppColors.inputFocusedBorder,
                                               width: 1.5,
                                             ),
                                           ),
@@ -275,14 +278,14 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                                       ? _continue
                                       : null,
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFFE2E1E8),
-                                    disabledBackgroundColor: const Color(
-                                      0xFF898791,
-                                    ),
-                                    foregroundColor: const Color(0xFF242332),
-                                    disabledForegroundColor: const Color(
-                                      0xFF302F3B,
-                                    ),
+                                    backgroundColor:
+                                        AppColors.whiteButtonBackground,
+                                    disabledBackgroundColor:
+                                        AppColors.whiteButtonDisabledBackground,
+                                    foregroundColor:
+                                        AppColors.whiteButtonForeground,
+                                    disabledForegroundColor:
+                                        AppColors.whiteButtonDisabledForeground,
                                     shape: const StadiumBorder(),
                                     elevation: 0,
                                   ),
@@ -321,7 +324,7 @@ class _SystemCreatingContent extends StatelessWidget {
           "We're creating your starting system...",
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFFF7F6FA),
+            color: AppColors.textPrimary,
             fontFamily: 'Montaga',
             fontSize: 36,
             fontWeight: FontWeight.w700,
@@ -375,7 +378,11 @@ class _LegalOption extends StatelessWidget {
               ),
             ),
             child: value
-                ? const Icon(Icons.check, size: 18, color: Color(0xFFF7F6FA))
+                ? const Icon(
+                    Icons.check,
+                    size: 18,
+                    color: AppColors.textPrimary,
+                  )
                 : null,
           ),
           const SizedBox(width: 10),

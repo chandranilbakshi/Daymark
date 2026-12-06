@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_colors.dart';
+
 class SetupQuestionsContent extends StatefulWidget {
   const SetupQuestionsContent({
     super.key,
@@ -117,7 +119,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
                 icon: const Icon(
                   Icons.chevron_left,
                   size: 28,
-                  color: Color(0xFF9998AA),
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),
@@ -127,7 +129,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
         Text(
           'Step ${_step + 1} of 3',
           style: const TextStyle(
-            color: Color(0xFF9998AA),
+            color: AppColors.textSecondary,
             fontFamily: 'Inter',
             fontSize: 15,
           ),
@@ -137,7 +139,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           step.title,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: Color(0xFFF7F6FA),
+            color: AppColors.textPrimary,
             fontFamily: 'Montaga',
             fontSize: 36,
             fontWeight: FontWeight.w700,
@@ -150,7 +152,7 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           step.description,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            color: Color(0xFF9998AA),
+            color: AppColors.textSecondary,
             fontFamily: 'Inter',
             fontSize: 14,
             height: 1.5,
@@ -177,10 +179,10 @@ class _SetupQuestionsContentState extends State<SetupQuestionsContent> {
           child: FilledButton(
             onPressed: canAdvance ? _advance : null,
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFF7F6FA),
-              disabledBackgroundColor: const Color(0xFF898791),
-              foregroundColor: const Color(0xFF242332),
-              disabledForegroundColor: const Color(0xFF302F3B),
+              backgroundColor: AppColors.whiteButtonBackground,
+              disabledBackgroundColor: AppColors.whiteButtonDisabledBackground,
+              foregroundColor: AppColors.whiteButtonForeground,
+              disabledForegroundColor: AppColors.whiteButtonDisabledForeground,
               shape: const StadiumBorder(),
               elevation: 0,
             ),
@@ -228,7 +230,7 @@ class _SetupChoiceChip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? const Color(0xFFe74a54) : Color(0xFFF7F6FA),
+            color: selected ? const Color(0xFFe74a54) : AppColors.textPrimary,
             fontFamily: 'Inter',
             fontSize: 16,
             height: 1.2,

@@ -6,6 +6,8 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/app_colors.dart';
+
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
 
@@ -148,7 +150,7 @@ class _WelcomePageState extends State<WelcomePage>
           statusBarBrightness: Brightness.dark,
         ),
         child: Scaffold(
-          backgroundColor: const Color(0xFF181824),
+          backgroundColor: AppColors.background,
           resizeToAvoidBottomInset: false,
           body: Stack(
             children: [
@@ -323,8 +325,10 @@ class _WelcomePageState extends State<WelcomePage>
                                   ),
                                 ),
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFFF7F6FA),
-                                  foregroundColor: const Color(0xFF242332),
+                                  backgroundColor:
+                                      AppColors.whiteButtonBackground,
+                                  foregroundColor:
+                                      AppColors.whiteButtonForeground,
                                 ),
                               ),
                             ),
@@ -342,8 +346,8 @@ class _WelcomePageState extends State<WelcomePage>
                                       curve: Curves.easeInOutCubic,
                                     ),
                               style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF444358),
-                                foregroundColor: Colors.white,
+                                backgroundColor: AppColors.darkButtonBackground,
+                                foregroundColor: AppColors.darkButtonForeground,
                               ),
                               child: ClipRect(
                                 child: AnimatedSwitcher(
@@ -458,7 +462,7 @@ class _EmailPanel extends StatelessWidget {
             child: const Icon(
               Icons.close,
               size: 20,
-              color: Color(0xFF9998AA),
+              color: AppColors.textSecondary,
             ),
           ),
         ),
@@ -467,7 +471,7 @@ class _EmailPanel extends StatelessWidget {
           'Enter your email address',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFFF7F6FA),
+            color: AppColors.textPrimary,
             fontSize: 36,
             height: 1.25,
             fontFamily: 'Montaga',
@@ -480,61 +484,67 @@ class _EmailPanel extends StatelessWidget {
           valueListenable: controller,
           builder: (context, value, _) {
             final valid = _emailRegex.hasMatch(value.text.trim());
-            return Container(
-              height: 45,
-              padding: const EdgeInsets.only(left: 15, right: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF242332),
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(
-                  color: const Color(0xFF4A4960),
-                  width: 1.5,
+            return AnimatedBuilder(
+              animation: focusNode,
+              builder: (context, _) => Container(
+                height: 45,
+                padding: const EdgeInsets.only(left: 15, right: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.inputBackground,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(
+                    color: focusNode.hasFocus
+                        ? AppColors.inputFocusedBorder
+                        : AppColors.inputBorder,
+                    width: 1.5,
+                  ),
                 ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.email],
-                      onSubmitted: (_) {
-                        if (valid) onSubmit();
-                      },
-                      style: const TextStyle(
-                        color: Color(0xFFF7F6FA),
-                        fontFamily: 'Inter',
-                        fontSize: 15,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.email],
+                        onSubmitted: (_) {
+                          if (valid) onSubmit();
+                        },
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontFamily: 'Inter',
+                          fontSize: 15,
+                        ),
+                        cursorColor: AppColors.textPrimary,
+                        decoration: const InputDecoration(
+                          hintText: 'Type your email',
+                          hintStyle: TextStyle(color: AppColors.textHint),
+                          border: InputBorder.none,
+                          isCollapsed: true,
+                        ),
                       ),
-                      cursorColor: const Color(0xFFF7F6FA),
-                      decoration: const InputDecoration(
-                        hintText: 'Type your email',
-                        hintStyle: TextStyle(color: Color(0xFF858598)),
-                        border: InputBorder.none,
-                        isCollapsed: true,
+                    ),
+                    TextButton(
+                      onPressed: valid ? onSubmit : null,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.darkButtonForeground,
+                        disabledForegroundColor:
+                            AppColors.darkButtonDisabledForeground,
+                        backgroundColor: valid
+                            ? AppColors.darkButtonBackground
+                            : AppColors.darkButtonDisabledBackground,
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(horizontal: 15),
+                        minimumSize: const Size(0, 35),
+                      ),
+                      child: const Text(
+                        'Send link',
+                        style: TextStyle(fontFamily: 'Inter'),
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: valid ? onSubmit : null,
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFF7F6FA),
-                      disabledForegroundColor: const Color(0xFF5A596C),
-                      backgroundColor: valid
-                          ? const Color(0xFF444358)
-                          : const Color(0xFF2F2E3F),
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(horizontal: 15),
-                      minimumSize: const Size(0, 35),
-                    ),
-                    child: const Text(
-                      'Send link',
-                      style: TextStyle(fontFamily: 'Inter'),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -564,7 +574,7 @@ class _SignInPanel extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.keyboard_arrow_down,
-                  color: Color(0xFF858598),
+                  color: AppColors.textHint,
                   size: 32,
                 ),
                 const SizedBox(height: 10),
@@ -572,7 +582,7 @@ class _SignInPanel extends StatelessWidget {
                   'Let’s get started',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFFF7F6FA),
+                    color: AppColors.textPrimary,
                     fontSize: 36,
                     fontFamily: 'Montaga',
                     fontWeight: FontWeight.w700,
@@ -584,7 +594,7 @@ class _SignInPanel extends StatelessWidget {
                   'Sign in to get things done - your tasks, notes, and meetings all in one place.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF9998AA),
+                    color: AppColors.textSecondary,
                     fontFamily: 'Inter',
                     fontSize: 14,
                     height: 1.4,
