@@ -823,12 +823,20 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.slideIndex == 0) return _buildTaskCard();
-    if (widget.slideIndex == 1) return _buildNoteCard();
+    if (widget.slideIndex == 0) {
+      return _buildTaskCard();
+    }
+    if (widget.slideIndex == 1) {
+      return _buildNoteCard();
+    }
     return _buildAiTemplateCard();
   }
 
   Widget _buildTaskCard() {
+    // Back card tilts slightly to the right; front card tilts slightly to the left.
+    const backTilt = 0.055;
+    const frontTilt = -0.045;
+
     return AnimatedSlide(
       offset: _stepOne ? Offset.zero : const Offset(0, 0.08),
       duration: const Duration(milliseconds: 340),
@@ -837,83 +845,108 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
         opacity: _stepOne ? 1 : 0,
         duration: const Duration(milliseconds: 300),
         child: SizedBox(
-          width: 255,
+          width: 215,
+          height: 300,
           child: Stack(
             clipBehavior: Clip.none,
+            alignment: Alignment.center,
             children: [
-              Positioned(
-                left: 10,
-                right: 10,
-                bottom: -10,
-                height: 44,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFB47B), Color(0xFFFF7A90)],
+              // Back card tilted to the right.
+              Transform.translate(
+                offset: const Offset(10, 4),
+                child: Transform.rotate(
+                  angle: backTilt,
+                  child: Container(
+                    width: 215,
+                    height: 300,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECEAF6),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.14),
+                          blurRadius: 16,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-              _PaperSheet(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _MiniShareHeader(),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Daily To-Do',
-                      style: TextStyle(
-                        color: Color(0xFF1A1924),
-                        fontFamily: 'Inter',
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
-                      ),
+              // Front card tilted to the left.
+              Transform.rotate(
+                angle: frontTilt,
+                child: SizedBox(
+                  width: 215,
+                  height: 320,
+                  child: _PaperSheet(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Daily To-Do',
+                          style: TextStyle(
+                            color: Color(0xFF1A1924),
+                            fontFamily: 'Inter',
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _CheckItem(
+                          label: 'Daily design check-in',
+                          checked: _stepTwo,
+                        ),
+                        const SizedBox(height: 8),
+                        _CheckItem(
+                          label: 'Revise user flow diagram',
+                          checked: _stepThree,
+                        ),
+                        const SizedBox(height: 8),
+                        _CheckItem(
+                          label: 'Check accessibility contrast',
+                          checked: _stepThree,
+                          badge: 'Today',
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Also worth noting that we might need to do some exploratory work.',
+                          style: TextStyle(
+                            color: Color(0xFF5D5B6E),
+                            fontFamily: 'Inter',
+                            fontSize: 11,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'To-dos for everyone',
+                          style: TextStyle(
+                            color: Color(0xFF1A1924),
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const _CheckItem(
+                          label: 'Publish design system',
+                          checked: false,
+                        ),
+                        const SizedBox(height: 6),
+                        const _CheckItem(
+                          label: 'Prepare brand assets',
+                          checked: false,
+                        ),
+                        const SizedBox(height: 6),
+                        const _CheckItem(
+                          label: 'Update product screenshots',
+                          checked: false,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    _CheckItem(
-                      label: 'Daily design check-in',
-                      checked: _stepTwo,
-                    ),
-                    const SizedBox(height: 8),
-                    _CheckItem(
-                      label: 'Revise user flow diagram',
-                      checked: _stepThree,
-                      badge: 'Today',
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Also worth noting that we might need to do some exploratory work.',
-                      style: TextStyle(
-                        color: Color(0xFF5D5B6E),
-                        fontFamily: 'Inter',
-                        fontSize: 11.5,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'To-dos for everyone',
-                      style: TextStyle(
-                        color: Color(0xFF1A1924),
-                        fontFamily: 'Inter',
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const _CheckItem(
-                      label: 'Publish the design system',
-                      checked: false,
-                    ),
-                    const SizedBox(height: 6),
-                    const _CheckItem(
-                      label: 'Prepare branding assets',
-                      checked: false,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -932,8 +965,6 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _MiniShareHeader(),
-            const SizedBox(height: 10),
             const Text(
               'Team Sync',
               style: TextStyle(
@@ -1011,8 +1042,6 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
                         key: const ValueKey('new_list'),
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: const [
-                          _MiniShareHeader(),
-                          SizedBox(height: 14),
                           Text(
                             'New list',
                             style: TextStyle(
@@ -1029,8 +1058,6 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation> {
                         key: const ValueKey('summit_roasters'),
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const _MiniShareHeader(),
-                          const SizedBox(height: 12),
                           const Text(
                             'Summit Roasters',
                             style: TextStyle(
@@ -1182,53 +1209,6 @@ class _PaperSheet extends StatelessWidget {
         ],
       ),
       child: child,
-    );
-  }
-}
-
-class _MiniShareHeader extends StatelessWidget {
-  const _MiniShareHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    const colors = [
-      Color(0xFFE57373),
-      Color(0xFF64B5F6),
-      Color(0xFFFFB74D),
-    ];
-    return Row(
-      children: [
-        SizedBox(
-          width: 44,
-          height: 18,
-          child: Stack(
-            children: List.generate(colors.length, (i) {
-              return Positioned(
-                left: i * 12.0,
-                child: Container(
-                  width: 18,
-                  height: 18,
-                  decoration: BoxDecoration(
-                    color: colors[i],
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-        const SizedBox(width: 6),
-        const Text(
-          'Share',
-          style: TextStyle(
-            color: Color(0xFF8B899C),
-            fontFamily: 'Inter',
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
     );
   }
 }
