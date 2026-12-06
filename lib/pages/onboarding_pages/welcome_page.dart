@@ -676,7 +676,7 @@ class OnboardingCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 76, 22, 22),
+          padding: const EdgeInsets.fromLTRB(20, 76, 20, 22),
           child: Column(
             children: [
               Text(
@@ -684,7 +684,7 @@ class OnboardingCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFFF7F6FA),
-                  fontSize: 28,
+                  fontSize: 32,
                   fontFamily: 'Montaga',
                   fontWeight: FontWeight.w600,
                   height: 1.12,
@@ -722,7 +722,7 @@ class _CardPreviewAnimation extends StatefulWidget {
 }
 
 class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   bool _stepOne = false;
   bool _stepTwo = false;
   bool _stepThree = false;
@@ -731,13 +731,16 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
   bool _cursorVisible = true;
   Timer? _timer;
   Timer? _cursorTimer;
+  Timer? _tiltTimer;
   late final AnimationController _tiltController;
+  late final AnimationController _noteRotationController;
 
   static const _noteFullText =
       '• Explore the financial challenges and compare potential solutions\n'
-      '• Next week Ade needs to present to the board to get buy-in\n\n'
+      '• Next week Ade needs to present to the board to get buy-in\n'
+      '• Confirm owners and deadlines for each action item\n\n'
       'Upcoming events\n'
-      'Any changes to the items below need to be made before Friday.';
+      'Any changes to the items below need to be made before Friday.\n';
   static const _promptFullText =
       'Make an e-comm coffee subscription business plan';
 
@@ -745,6 +748,10 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
   void initState() {
     super.initState();
     _tiltController = AnimationController.unbounded(
+      vsync: this,
+      value: 0,
+    );
+    _noteRotationController = AnimationController.unbounded(
       vsync: this,
       value: 0,
     );
@@ -763,14 +770,19 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
       _resetAndStart();
     } else if (!widget.isActive && oldWidget.isActive) {
       _timer?.cancel();
+      _tiltTimer?.cancel();
       _tiltController.stop();
+      _noteRotationController.stop();
     }
   }
 
   void _resetAndStart() {
     _timer?.cancel();
+    _tiltTimer?.cancel();
     _tiltController.stop();
     _tiltController.value = 0;
+    _noteRotationController.stop();
+    _noteRotationController.value = 0;
     setState(() {
       _stepOne = false;
       _stepTwo = false;
@@ -811,7 +823,34 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
         });
       });
     } else if (widget.slideIndex == 1) {
-      _timer = Timer.periodic(const Duration(milliseconds: 22), (timer) {
+      _tiltTimer = Timer(const Duration(milliseconds: 200), () {
+        if (!mounted || !widget.isActive) return;
+        _tiltController.animateWith(
+          SpringSimulation(
+            const SpringDescription(
+              mass: 1,
+              stiffness: 260,
+              damping: 18,
+            ),
+            0,
+            0,
+            -380,
+          ),
+        );
+        _noteRotationController.animateWith(
+          SpringSimulation(
+            const SpringDescription(
+              mass: 1,
+              stiffness: 260,
+              damping: 18,
+            ),
+            0,
+            0.055,
+            -1.8,
+          ),
+        );
+      });
+      _timer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
         if (!mounted) return;
         if (_typedChars < _noteFullText.length) {
           setState(() => _typedChars++);
@@ -846,7 +885,9 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
   void dispose() {
     _timer?.cancel();
     _cursorTimer?.cancel();
+    _tiltTimer?.cancel();
     _tiltController.dispose();
+    _noteRotationController.dispose();
     super.dispose();
   }
 
@@ -924,7 +965,7 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
                           style: TextStyle(
                             color: Color(0xFF1A1924),
                             fontFamily: 'Inter',
-                            fontSize: 19,
+                            fontSize: 20,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -974,11 +1015,6 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
                           label: 'Prepare brand assets',
                           checked: false,
                         ),
-                        const SizedBox(height: 6),
-                        const _CheckItem(
-                          label: 'Update product screenshots',
-                          checked: false,
-                        ),
                       ],
                     ),
                   ),
@@ -1004,50 +1040,65 @@ class _CardPreviewAnimationState extends State<_CardPreviewAnimation>
   Widget _buildNoteCard() {
     final visibleNote = _noteFullText.substring(0, _typedChars);
     return SizedBox(
-      width: 255,
-      height: 295,
-      child: _PaperSheet(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Team Sync',
-              style: TextStyle(
-                color: Color(0xFF1A1924),
-                fontFamily: 'Inter',
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
+      width: 225,
+      height: 300,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([
+          _tiltController,
+          _noteRotationController,
+        ]),
+        child: _PaperSheet(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Team Sync',
+                style: TextStyle(
+                  color: Color(0xFF1A1924),
+                  fontFamily: 'Inter',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: RichText(
-                  text: TextSpan(
-                    style: const TextStyle(
-                      color: Color(0xFF282736),
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      height: 1.45,
-                    ),
-                    children: [
-                      TextSpan(text: visibleNote),
-                      TextSpan(
-                        text: _cursorVisible ? '|' : ' ',
-                        style: const TextStyle(
-                          color: Color(0xFFC93438),
-                          fontWeight: FontWeight.w700,
-                        ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: RichText(
+                    text: TextSpan(
+                      style: const TextStyle(
+                        color: Color(0xFF1A1924),
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        height: 1.35,
                       ),
-                    ],
+                      children: [
+                        TextSpan(text: visibleNote),
+                        TextSpan(
+                          text: _cursorVisible ? '|' : ' ',
+                          style: const TextStyle(
+                            color: Color(0xFFC93438),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
+        builder: (context, child) {
+          final horizontalOffset = _tiltController.value;
+          return Transform.translate(
+            offset: Offset(horizontalOffset, 0),
+            child: Transform.rotate(
+              angle: _noteRotationController.value,
+              child: child,
+            ),
+          );
+        },
       ),
     );
   }
@@ -1241,7 +1292,7 @@ class _PaperSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: const Color(0xFFFFFFFF),
         borderRadius: BorderRadius.circular(16),
