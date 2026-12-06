@@ -89,7 +89,7 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(38, 30, 38, 30),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF242332),
+                      color: AppColors.accentColor1,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: const [
                         BoxShadow(
@@ -338,7 +338,7 @@ class _SystemCreatingContent extends StatelessWidget {
           height: 40,
           child: CircularProgressIndicator(
             strokeWidth: 4,
-            color: Color(0xFFE74A36),
+            color: AppColors.accentColor2,
           ),
         ),
       ],
@@ -370,10 +370,12 @@ class _LegalOption extends StatelessWidget {
             height: 24,
             margin: const EdgeInsets.only(top: 1),
             decoration: BoxDecoration(
-              color: value ? const Color(0xFF444358) : Colors.transparent,
+              color: value
+                  ? AppColors.darkButtonBackground
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: const Color(0xFF3A394C),
+                color: AppColors.inputBorder,
                 width: 1.5,
               ),
             ),

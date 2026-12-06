@@ -222,7 +222,7 @@ class _SetupChoiceChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? const Color(0xFF442934) : Colors.transparent,
           border: Border.all(
-            color: selected ? const Color(0xFFe74a54) : Color(0xFF555368),
+            color: selected ? AppColors.accentColor2 : Color(0xFF555368),
             width: 1.5,
           ),
           borderRadius: BorderRadius.circular(10),
@@ -230,7 +230,7 @@ class _SetupChoiceChip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: selected ? const Color(0xFFe74a54) : AppColors.textPrimary,
+            color: selected ? AppColors.accentColor2 : AppColors.textPrimary,
             fontFamily: 'Inter',
             fontSize: 16,
             height: 1.2,
