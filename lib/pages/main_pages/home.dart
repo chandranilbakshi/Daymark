@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../../theme/app_colors.dart';
 
@@ -39,39 +40,65 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const _TopBar(),
-            const SizedBox(height: 16),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  for (final item in _items) _ListButton(item: item),
-                  const SizedBox(height: 24),
-                  _FavoritesHeader(
-                    open: _favoritesOpen,
-                    onToggle: () =>
-                        setState(() => _favoritesOpen = !_favoritesOpen),
-                    onAdd: () => debugPrint('Add favorite'),
-                  ),
-                  if (_favoritesOpen)
-                    _ListButton(
-                      item: _ListItem(
-                        'Getting Started',
-                        null,
-                        () => _open('Getting Started'),
-                        emoji: '👋',
-                      ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              const _TopBar(),
+              const SizedBox(height: 16),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    for (final item in _items) _buildListTile(item),
+                    const SizedBox(height: 24),
+                    _FavoritesHeader(
+                      open: _favoritesOpen,
+                      onToggle: () =>
+                          setState(() => _favoritesOpen = !_favoritesOpen),
+                      onAdd: () => debugPrint('Add favorite'),
                     ),
-                ],
+                    if (_favoritesOpen)
+                      _buildListTile(
+                        _ListItem(
+                          'Getting Started',
+                          null,
+                          () => _open('Getting Started'),
+                          emoji: '👋',
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const _BottomBar(),
-          ],
+              const _BottomBar(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  ListTile _buildListTile(_ListItem item) {
+    return ListTile(
+      onTap: item.onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      minTileHeight: 48,
+      minLeadingWidth: 24,
+      leading: item.emoji != null
+          ? Text(item.emoji!, style: const TextStyle(fontSize: 20))
+          : Icon(item.icon, color: AppColors.accentColor2, size: 22),
+      title: Text(
+        item.title,
+        style: const TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 17,
+          fontWeight: FontWeight.w400,
         ),
       ),
     );
@@ -86,94 +113,104 @@ class _ListItem {
   _ListItem(this.title, this.icon, this.onTap, {this.emoji});
 }
 
-class _ListButton extends StatelessWidget {
-  final _ListItem item;
-  const _ListButton({required this.item});
+class _TopBar extends StatefulWidget {
+  const _TopBar();
 
   @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: item.onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 24,
-              child: item.emoji != null
-                  ? Text(item.emoji!, style: const TextStyle(fontSize: 20))
-                  : Icon(item.icon, color: AppColors.accentColor2, size: 22),
-            ),
-            const SizedBox(width: 16),
-            Text(
-              item.title,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  State<_TopBar> createState() => _TopBarState();
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar();
+class _TopBarState extends State<_TopBar> {
+  final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _searchController
+      ..removeListener(_onSearchChanged)
+      ..dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           // Settings
-          InkWell(
-            onTap: () => debugPrint('Settings'),
-            customBorder: const CircleBorder(),
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.inputBorder),
-              ),
-              child: const Icon(
-                Icons.settings_outlined,
-                color: AppColors.textSecondary,
-                size: 22,
-              ),
+          IconButton(
+            onPressed: () => debugPrint('Settings'),
+            icon: const Icon(Icons.settings_outlined, size: 22),
+            style: IconButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(40, 40),
+              maximumSize: const Size(40, 40),
+              side: const BorderSide(color: AppColors.inputBorder, width: 1.5),
+              shape: const CircleBorder(),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 5),
           // Search
           Expanded(
-            child: InkWell(
-              onTap: () => debugPrint('Search'),
-              borderRadius: BorderRadius.circular(24),
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.inputBorder),
+            child: TextField(
+              controller: _searchController,
+              cursorColor: AppColors.textPrimary,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 15,
+              ),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search',
+                hintStyle: const TextStyle(
+                  color: AppColors.textHint,
+                  fontSize: 15,
                 ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.search,
-                      color: AppColors.textSecondary,
-                      size: 22,
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Search',
-                      style: TextStyle(color: AppColors.textHint, fontSize: 17),
-                    ),
-                  ],
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                ),
+                prefixIcon: Padding(
+                  padding: EdgeInsetsDirectional.only(start: 16, end: 0),
+                  child: const Icon(
+                    Icons.search,
+                    color: AppColors.textSecondary,
+                    size: 20,
+                  ),
+                ),
+                prefixIconConstraints: const BoxConstraints(),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: _searchController.clear,
+                        icon: const Icon(Icons.close, size: 18),
+                        color: AppColors.textSecondary,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                suffixIconConstraints: const BoxConstraints(),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: const BorderSide(
+                    color: AppColors.inputBorder,
+                    width: 1.5,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: const BorderSide(
+                    color: AppColors.inputFocusedBorder,
+                    width: 1.5,
+                  ),
                 ),
               ),
             ),
@@ -184,8 +221,8 @@ class _TopBar extends StatelessWidget {
             onTap: () => debugPrint('Profile'),
             customBorder: const CircleBorder(),
             child: Container(
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.inputBorder),
