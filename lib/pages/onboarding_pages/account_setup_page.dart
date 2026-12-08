@@ -87,7 +87,6 @@ class _AccountSetupPageState extends State<AccountSetupPage> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.background,
         body: Stack(
           fit: StackFit.expand,
           children: [

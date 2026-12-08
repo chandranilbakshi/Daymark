@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'collection_screen.dart';
 import '../../theme/app_colors.dart';
 
 // Only color not in AppColors (avatar placeholder)
@@ -17,25 +18,40 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _favoritesOpen = true;
 
   late final List<_ListItem> _items = [
-    _ListItem('Inbox', Icons.inbox_outlined, () => _open('Inbox')),
+    _ListItem(
+      'Inbox',
+      Icons.inbox_outlined,
+      () => _openCollection(CollectionView.inbox),
+    ),
     _ListItem(
       'Today',
       Icons.calendar_view_month_outlined,
-      () => _open('Today'),
+      () => _openCollection(CollectionView.today),
     ),
     _ListItem('Week', Icons.calendar_view_month_outlined, () => _open('Week')),
     _ListItem(
       'All tasks',
       Icons.check_circle_outline,
-      () => _open('All tasks'),
+      () => _openCollection(CollectionView.tasks),
     ),
-    _ListItem('All lists', Icons.list_alt_outlined, () => _open('All lists')),
+    _ListItem(
+      'All lists',
+      Icons.list_alt_outlined,
+      () => _openCollection(CollectionView.lists),
+    ),
     _ListItem('Meetings', Icons.mic, () => _open('Meetings')),
   ];
 
   void _open(String name) {
-    // TODO: replace with your navigation, e.g. Navigator.push(...)
     debugPrint('Tapped $name');
+  }
+
+  void _openCollection(CollectionView view) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => CollectionScreen(view: view),
+      ),
+    );
   }
 
   @override
@@ -46,7 +62,6 @@ class _HomeScreenState extends State<HomeScreen> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.background,
         body: SafeArea(
           child: Column(
             children: [
@@ -96,7 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
         hoverColor: Colors.transparent,
         focusColor: Colors.transparent,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-        minTileHeight: 40,
+        minTileHeight: 42,
         minLeadingWidth: 0,
         leading: Icon(item.icon, color: AppColors.accentColor2, size: 20),
         title: Text(
@@ -104,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
           style: const TextStyle(
             fontFamily: 'Inter',
             color: AppColors.textPrimary,
-            fontSize: 17,
+            fontSize: 16,
             fontWeight: FontWeight.w400,
           ),
         ),
@@ -331,7 +346,7 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(
         border: Border(
           top: BorderSide(color: AppColors.accentColor1, width: 1),
@@ -345,25 +360,27 @@ class _BottomBar extends StatelessWidget {
               icon: const Icon(
                 Icons.home_rounded,
                 color: AppColors.textPrimary,
-                size: 28,
+                size: 32,
               ),
             ),
           ),
           Expanded(
-            flex: 2,
-            child: InkWell(
-              onTap: () => debugPrint('Create new'),
-              borderRadius: BorderRadius.circular(28),
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.darkButtonBackground,
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: const Icon(
-                  Icons.add,
-                  color: AppColors.darkButtonForeground,
-                  size: 28,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: InkWell(
+                onTap: () => debugPrint('Create new'),
+                borderRadius: BorderRadius.circular(28),
+                child: Container(
+                  height: 45,
+                  decoration: BoxDecoration(
+                    color: AppColors.darkButtonBackground,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: const Icon(
+                    Icons.add,
+                    color: AppColors.darkButtonForeground,
+                    size: 32,
+                  ),
                 ),
               ),
             ),
@@ -374,7 +391,7 @@ class _BottomBar extends StatelessWidget {
               icon: const Icon(
                 Icons.notifications_none,
                 color: AppColors.textSecondary,
-                size: 28,
+                size: 32,
               ),
             ),
           ),

@@ -152,7 +152,6 @@ class _WelcomePageState extends State<WelcomePage>
           statusBarBrightness: Brightness.dark,
         ),
         child: Scaffold(
-          backgroundColor: AppColors.background,
           resizeToAvoidBottomInset: false,
           body: Stack(
             children: [

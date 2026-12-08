@@ -4,6 +4,8 @@ import 'package:daymark/pages/onboarding_pages/welcome_page.dart';
 import 'package:daymark/storage/local_session_storage.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'theme/app_colors.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final destination = await LocalSessionStorage.instance.getStartDestination();
@@ -17,8 +19,16 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final darkTheme = ThemeData.dark();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: darkTheme.copyWith(
+        canvasColor: AppColors.background,
+        scaffoldBackgroundColor: AppColors.background,
+        colorScheme: darkTheme.colorScheme.copyWith(
+          surface: AppColors.background,
+        ),
+      ),
       home: switch (destination) {
         AppStartDestination.welcome => const WelcomePage(),
         AppStartDestination.accountSetup => const AccountSetupPage(),
