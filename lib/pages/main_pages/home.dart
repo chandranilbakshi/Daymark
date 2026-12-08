@@ -68,9 +68,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       _buildListTile(
                         _ListItem(
                           'Getting Started',
-                          null,
+                          Icons.waving_hand,
                           () => _open('Getting Started'),
-                          emoji: '👋',
                         ),
                       ),
                   ],
@@ -87,15 +86,14 @@ class _HomeScreenState extends State<HomeScreen> {
   ListTile _buildListTile(_ListItem item) {
     return ListTile(
       onTap: item.onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-      minTileHeight: 48,
-      minLeadingWidth: 24,
-      leading: item.emoji != null
-          ? Text(item.emoji!, style: const TextStyle(fontSize: 20))
-          : Icon(item.icon, color: AppColors.accentColor2, size: 22),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      minTileHeight: 40,
+      minLeadingWidth: 0,
+      leading: Icon(item.icon, color: AppColors.accentColor2, size: 20),
       title: Text(
         item.title,
         style: const TextStyle(
+          fontFamily: 'Inter',
           color: AppColors.textPrimary,
           fontSize: 17,
           fontWeight: FontWeight.w400,
@@ -107,10 +105,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _ListItem {
   final String title;
-  final IconData? icon;
+  final IconData icon;
   final VoidCallback onTap;
-  final String? emoji;
-  _ListItem(this.title, this.icon, this.onTap, {this.emoji});
+  _ListItem(this.title, this.icon, this.onTap);
 }
 
 class _TopBar extends StatefulWidget {
@@ -165,6 +162,7 @@ class _TopBarState extends State<_TopBar> {
               controller: _searchController,
               cursorColor: AppColors.textPrimary,
               style: const TextStyle(
+                fontFamily: 'Inter',
                 color: AppColors.textPrimary,
                 fontSize: 15,
               ),
@@ -172,6 +170,7 @@ class _TopBarState extends State<_TopBar> {
               decoration: InputDecoration(
                 hintText: 'Search',
                 hintStyle: const TextStyle(
+                  fontFamily: 'Inter',
                   color: AppColors.textHint,
                   fontSize: 15,
                 ),
@@ -230,6 +229,7 @@ class _TopBarState extends State<_TopBar> {
               child: const Text(
                 'CB',
                 style: TextStyle(
+                  fontFamily: 'Inter',
                   color: Colors.black,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -283,6 +283,7 @@ class _FavoritesHeader extends StatelessWidget {
                   const Text(
                     'Favorites',
                     style: TextStyle(
+                      fontFamily: 'Inter',
                       color: AppColors.textSecondary,
                       fontSize: 17,
                     ),
