@@ -215,36 +215,34 @@ class _TopBarState extends State<_TopBar> {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 5),
           // Avatar
-          InkWell(
-            onTap: () => debugPrint('Profile'),
-            customBorder: const CircleBorder(),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
+          IconButton(
+            onPressed: () => debugPrint('Profile'),
+            icon: Container(
+              width: 25,
+              height: 25,
+              decoration: const BoxDecoration(
+                color: _avatarGreen,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.inputBorder),
               ),
               alignment: Alignment.center,
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: const BoxDecoration(
-                  color: _avatarGreen,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'CB',
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+              child: const Text(
+                'CB',
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
+            ),
+            style: IconButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(40, 40),
+              maximumSize: const Size(40, 40),
+              side: const BorderSide(color: AppColors.inputBorder, width: 1.5),
+              shape: const CircleBorder(),
             ),
           ),
         ],
