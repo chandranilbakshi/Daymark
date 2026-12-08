@@ -83,20 +83,30 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  ListTile _buildListTile(_ListItem item) {
-    return ListTile(
-      onTap: item.onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-      minTileHeight: 40,
-      minLeadingWidth: 0,
-      leading: Icon(item.icon, color: AppColors.accentColor2, size: 20),
-      title: Text(
-        item.title,
-        style: const TextStyle(
-          fontFamily: 'Inter',
-          color: AppColors.textPrimary,
-          fontSize: 17,
-          fontWeight: FontWeight.w400,
+  Widget _buildListTile(_ListItem item) {
+    return Theme(
+      data: Theme.of(context).copyWith(
+        highlightColor: const Color(0x55444358),
+        splashColor: Colors.transparent,
+      ),
+      child: ListTile(
+        onTap: item.onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        splashColor: Colors.transparent,
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+        minTileHeight: 40,
+        minLeadingWidth: 0,
+        leading: Icon(item.icon, color: AppColors.accentColor2, size: 20),
+        title: Text(
+          item.title,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            color: AppColors.textPrimary,
+            fontSize: 17,
+            fontWeight: FontWeight.w400,
+          ),
         ),
       ),
     );
