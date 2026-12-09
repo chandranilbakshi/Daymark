@@ -268,38 +268,27 @@ class _CollectionTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
           _DateButton(
-            icon: Icons.arrow_back,
+            icon: Icons.chevron_left,
             onTap: () => Navigator.pop(context),
           ),
           const Spacer(),
-          InkWell(
-            onTap: onSort,
-            borderRadius: BorderRadius.circular(24),
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: const BoxDecoration(
-                color: AppColors.accentColor1,
-                borderRadius: BorderRadius.all(Radius.circular(24)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.filter_list, color: Color(0xFF2FA8F7), size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Sort',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: AppColors.textSecondary,
-                      fontSize: 15,
-                    ),
-                  ),
-                ],
-              ),
+          IconButton(
+            onPressed: onSort,
+            icon: Icon(
+              Icons.filter_list_rounded,
+              size: 24,
+            ),
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.accentColor1,
+              foregroundColor: AppColors.textSecondary,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(40, 40),
+              maximumSize: const Size(40, 40),
+              shape: const CircleBorder(),
             ),
           ),
         ],
@@ -317,13 +306,13 @@ class _DateButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     onPressed: onTap,
-    icon: Icon(icon, size: 20),
+    icon: Icon(icon, size: 28),
     style: IconButton.styleFrom(
       backgroundColor: AppColors.accentColor1,
       foregroundColor: AppColors.textSecondary,
       padding: EdgeInsets.zero,
-      minimumSize: const Size(44, 44),
-      maximumSize: const Size(44, 44),
+      minimumSize: const Size(40, 40),
+      maximumSize: const Size(40, 40),
       shape: const CircleBorder(),
     ),
   );
@@ -602,7 +591,7 @@ class _CollectionBottomBar extends StatelessWidget {
         view == CollectionView.inbox || view == CollectionView.today;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(28, 16, 20, 24),
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
       decoration: const BoxDecoration(
         border: Border(
           top: BorderSide(color: AppColors.accentColor1, width: 1),
@@ -651,9 +640,9 @@ class _BottomAction extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(28),
       child: SizedBox(
-        height: 46,
+        height: 40,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.only(left: 12, right: 16),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -664,7 +653,7 @@ class _BottomAction extends StatelessWidget {
                     : AppColors.textSecondary,
                 size: 23,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               Text(
                 label,
                 style: TextStyle(
@@ -672,7 +661,7 @@ class _BottomAction extends StatelessWidget {
                   color: prominent
                       ? AppColors.darkButtonForeground
                       : AppColors.textSecondary,
-                  fontSize: 15,
+                  fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
               ),
