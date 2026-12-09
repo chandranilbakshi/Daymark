@@ -81,9 +81,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: Column(
             children: [
               _CollectionTopBar(onSort: _showSortOptions),
-              _buildHeading(),
-              if (widget.view != CollectionView.inbox) _buildCategoryChips(),
-              Expanded(child: _buildContent()),
+              SizedBox(
+                height: 12,
+              ),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 26),
+                  itemCount: _scrollItemCount,
+                  itemBuilder: _buildScrollItem,
+                ),
+              ),
               _CollectionBottomBar(
                 view: widget.view,
                 onNewTask: () => debugPrint('Create new task'),
@@ -99,36 +106,24 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
   Widget _buildHeading() {
     if (widget.view == CollectionView.today) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(22, 18, 18, 10),
-        child: Row(
-          children: [
-            Text(_title, style: _headingStyle),
-            const SizedBox(width: 12),
-            Text(_formattedDate, style: _dateStyle),
-            const Spacer(),
-            _DateButton(
-              icon: Icons.arrow_back,
-              onTap: () => _changeDate(-1),
-            ),
-            const SizedBox(width: 8),
-            _DateButton(icon: Icons.calendar_month_outlined, onTap: _pickDate),
-            const SizedBox(width: 8),
-            _DateButton(
-              icon: Icons.arrow_forward,
-              onTap: () => _changeDate(1),
-            ),
-          ],
-        ),
+      return Row(
+        children: [
+          Text(_title, style: _headingStyle),
+          const SizedBox(width: 12),
+          Text(_formattedDate, style: _dateStyle),
+          const Spacer(),
+          _DateButton(icon: Icons.arrow_back, onTap: () => _changeDate(-1)),
+          const SizedBox(width: 8),
+          _DateButton(icon: Icons.calendar_month_outlined, onTap: _pickDate),
+          const SizedBox(width: 8),
+          _DateButton(icon: Icons.arrow_forward, onTap: () => _changeDate(1)),
+        ],
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 18, 18, 22),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(_title, style: _headingStyle),
-      ),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(_title, style: _headingStyle),
     );
   }
 
@@ -139,7 +134,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
     return SizedBox(
       height: 50,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(22, 0, 18, 8),
         scrollDirection: Axis.horizontal,
         itemCount: options.length,
         separatorBuilder: (context, index) => const SizedBox(width: 8),
@@ -156,65 +150,86 @@ class _CollectionScreenState extends State<CollectionScreen> {
     );
   }
 
-  Widget _buildContent() => switch (widget.view) {
-    CollectionView.inbox || CollectionView.today => const _SkeletonRows(),
-    CollectionView.tasks => _buildTasks(),
-    CollectionView.lists => _buildLists(),
-  };
-
-  Widget _buildTasks() {
+  List<int> get _visibleTaskIndices {
     final isCompletedTab = _selectedFilter == 'Completed';
-    final indices = List.generate(_taskTitles.length, (index) => index)
+    return List.generate(_taskTitles.length, (index) => index)
         .where((index) => _completedTasks.contains(index) == isCompletedTab)
         .toList();
-
-    if (indices.isEmpty) {
-      return Center(
-        child: Text(
-          isCompletedTab ? 'No completed tasks' : 'No tasks',
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 15),
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 4, bottom: 12),
-      itemCount: indices.length,
-      itemBuilder: (context, row) {
-        final index = indices[row];
-        return _TaskRow(
-          title: _taskTitles[index],
-          category: _taskCategory,
-          completed: _completedTasks.contains(index),
-          onToggle: () => setState(() {
-            if (!_completedTasks.add(index)) _completedTasks.remove(index);
-          }),
-        );
-      },
-    );
   }
 
-  Widget _buildLists() {
-    return ListView(
-      padding: const EdgeInsets.only(top: 8),
-      children: [
-        _ListRow(
-          icon: '📅',
-          title: 'Meeting: $_formattedDate',
-          favorite: _meetingFavorite,
-          onFavorite: () =>
-              setState(() => _meetingFavorite = !_meetingFavorite),
-        ),
-        _ListRow(
-          icon: '👋',
-          title: 'Getting Started',
-          favorite: _gettingStartedFavorite,
-          onFavorite: () => setState(
-            () => _gettingStartedFavorite = !_gettingStartedFavorite,
+  bool get _hasCategoryChips => widget.view != CollectionView.inbox;
+
+  int get _scrollItemCount {
+    final contentCount = switch (widget.view) {
+      CollectionView.inbox || CollectionView.today => 3,
+      CollectionView.tasks =>
+        _visibleTaskIndices.isEmpty ? 1 : _visibleTaskIndices.length,
+      CollectionView.lists => 2,
+    };
+    return 1 + (_hasCategoryChips ? 1 : 0) + contentCount;
+  }
+
+  Widget _buildScrollItem(BuildContext context, int itemIndex) {
+    if (itemIndex == 0) return _buildHeading();
+
+    var contentIndex = itemIndex - 1;
+    if (_hasCategoryChips) {
+      if (contentIndex == 0) return _buildCategoryChips();
+      contentIndex--;
+    }
+
+    switch (widget.view) {
+      case CollectionView.inbox:
+      case CollectionView.today:
+        return _SkeletonRow(variant: contentIndex);
+      case CollectionView.tasks:
+        final indices = _visibleTaskIndices;
+        if (indices.isEmpty) {
+          return SizedBox(
+            height: 160,
+            child: Center(
+              child: Text(
+                _selectedFilter == 'Completed'
+                    ? 'No completed tasks'
+                    : 'No tasks',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+          );
+        }
+        final taskIndex = indices[contentIndex];
+        return _TaskRow(
+          title: _taskTitles[taskIndex],
+          category: _taskCategory,
+          completed: _completedTasks.contains(taskIndex),
+          onToggle: () => setState(() {
+            if (!_completedTasks.add(taskIndex)) {
+              _completedTasks.remove(taskIndex);
+            }
+          }),
+        );
+      case CollectionView.lists:
+        return switch (contentIndex) {
+          0 => _ListRow(
+            icon: '📅',
+            title: 'Meeting: $_formattedDate',
+            favorite: _meetingFavorite,
+            onFavorite: () =>
+                setState(() => _meetingFavorite = !_meetingFavorite),
           ),
-        ),
-      ],
-    );
+          _ => _ListRow(
+            icon: '👋',
+            title: 'Getting Started',
+            favorite: _gettingStartedFavorite,
+            onFavorite: () => setState(
+              () => _gettingStartedFavorite = !_gettingStartedFavorite,
+            ),
+          ),
+        };
+    }
   }
 
   void _changeDate(int days) {
@@ -246,7 +261,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
 }
 
 const _headingStyle = TextStyle(
-  fontFamily: 'Inter',
+  fontFamily: 'Montaga',
   color: AppColors.textPrimary,
   fontSize: 40,
   fontWeight: FontWeight.w600,
@@ -334,7 +349,6 @@ class _CategoryChip extends StatelessWidget {
     onTap: onTap,
     borderRadius: BorderRadius.circular(24),
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       decoration: BoxDecoration(
         color: selected ? AppColors.accentColor1 : Colors.transparent,
         border: Border.all(
@@ -351,23 +365,6 @@ class _CategoryChip extends StatelessWidget {
           fontSize: 15,
         ),
       ),
-    ),
-  );
-}
-
-class _SkeletonRows extends StatelessWidget {
-  const _SkeletonRows();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 14, 24, 0),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: const [
-        _SkeletonRow(variant: 0),
-        _SkeletonRow(variant: 1),
-        _SkeletonRow(variant: 2),
-      ],
     ),
   );
 }
@@ -463,63 +460,60 @@ class _TaskRow extends StatelessWidget {
   final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 8, 20, 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      GestureDetector(
+        onTap: onToggle,
+        child: Container(
+          margin: const EdgeInsets.only(top: 2),
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: completed ? AppColors.darkButtonBackground : null,
+            border: Border.all(color: AppColors.inputBorder, width: 1.6),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: completed
+              ? const Icon(
+                  Icons.check,
+                  size: 16,
+                  color: AppColors.textPrimary,
+                )
+              : null,
+        ),
+      ),
+      const SizedBox(width: 13),
+      Expanded(
+        child: GestureDetector(
           onTap: onToggle,
-          child: Container(
-            margin: const EdgeInsets.only(top: 2),
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: completed ? AppColors.darkButtonBackground : null,
-              border: Border.all(color: AppColors.inputBorder, width: 1.6),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: completed
-                ? const Icon(
-                    Icons.check,
-                    size: 16,
-                    color: AppColors.textPrimary,
-                  )
-                : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: AppColors.textPrimary,
+                  fontSize: 18,
+                  height: 1.45,
+                  decoration: completed ? TextDecoration.lineThrough : null,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                category,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  color: AppColors.textSecondary,
+                  fontSize: 14,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(width: 13),
-        Expanded(
-          child: GestureDetector(
-            onTap: onToggle,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    height: 1.45,
-                    decoration: completed ? TextDecoration.lineThrough : null,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  category,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
@@ -539,34 +533,31 @@ class _ListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: 58,
-    child: Padding(
-      padding: const EdgeInsets.only(left: 28, right: 22),
-      child: Row(
-        children: [
-          Text(icon, style: const TextStyle(fontSize: 20)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                color: AppColors.textPrimary,
-                fontSize: 18,
-              ),
+    child: Row(
+      children: [
+        Text(icon, style: const TextStyle(fontSize: 20)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              color: AppColors.textPrimary,
+              fontSize: 18,
             ),
           ),
-          IconButton(
-            onPressed: onFavorite,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 36),
-            icon: Icon(
-              favorite ? Icons.star : Icons.star_border,
-              color: AppColors.textSecondary,
-              size: 20,
-            ),
+        ),
+        IconButton(
+          onPressed: onFavorite,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 36),
+          icon: Icon(
+            favorite ? Icons.star : Icons.star_border,
+            color: AppColors.textSecondary,
+            size: 20,
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
