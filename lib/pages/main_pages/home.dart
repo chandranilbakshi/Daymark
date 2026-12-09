@@ -389,7 +389,7 @@ class _BottomBar extends StatelessWidget {
             child: IconButton(
               onPressed: () => debugPrint('Notifications'),
               icon: const Icon(
-                Icons.notifications_none,
+                Icons.notifications_none_rounded,
                 color: AppColors.textSecondary,
                 size: 32,
               ),
