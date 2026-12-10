@@ -241,7 +241,7 @@ class _NewTaskCard extends StatelessWidget {
     const metadataItems = <({IconData icon, String label})>[
       (icon: Icons.list_alt_outlined, label: 'List'),
       (icon: Icons.calendar_month_outlined, label: 'Due date'),
-      (icon: Icons.flag_outlined, label: 'Priority'),
+      (icon: Icons.bar_chart_rounded, label: 'Priority'),
     ];
 
     return Container(
