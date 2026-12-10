@@ -5,8 +5,8 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const _databaseName = 'daymark.db';
-  static const _databaseVersion = 2;
+  static const _databaseName = 'daymark_v2.db';
+  static const _databaseVersion = 1;
 
   Database? _database;
 
@@ -18,7 +18,6 @@ class AppDatabase {
       version: _databaseVersion,
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
-      onUpgrade: _upgradeSchema,
     );
     _database = opened;
     return opened;
@@ -41,33 +40,6 @@ class AppDatabase {
         FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE SET NULL
       )
     ''');
-    await _createTasksTable(db);
-    await _createTaskIndexes(db);
-  }
-
-  Future<void> _upgradeSchema(
-    Database db,
-    int oldVersion,
-    int newVersion,
-  ) async {
-    if (oldVersion < 2) {
-      await db.execute('DROP INDEX IF EXISTS tasks_list_id_idx');
-      await db.execute('DROP INDEX IF EXISTS tasks_due_at_idx');
-      await db.execute('ALTER TABLE tasks RENAME TO tasks_v1');
-      await _createTasksTable(db);
-      await db.execute('''
-        INSERT INTO tasks (
-          id, title, list_id, due_at, priority, is_completed, created_at
-        )
-        SELECT id, title, list_id, due_at, priority, is_completed, created_at
-        FROM tasks_v1
-      ''');
-      await db.execute('DROP TABLE tasks_v1');
-      await _createTaskIndexes(db);
-    }
-  }
-
-  Future<void> _createTasksTable(Database db) async {
     await db.execute('''
       CREATE TABLE tasks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,9 +52,6 @@ class AppDatabase {
         FOREIGN KEY (list_id) REFERENCES task_lists(id) ON DELETE SET NULL
       )
     ''');
-  }
-
-  Future<void> _createTaskIndexes(Database db) async {
     await db.execute('CREATE INDEX tasks_list_id_idx ON tasks(list_id)');
     await db.execute('CREATE INDEX tasks_due_at_idx ON tasks(due_at)');
   }
