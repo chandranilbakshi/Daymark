@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../components/task_action_menu.dart';
 import '../../data/local/models.dart';
 import '../../data/local/task_repository.dart';
+import 'new_task_page.dart';
 import '../../theme/app_colors.dart';
 
 enum CollectionView { today, tasks, lists }
@@ -31,6 +33,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
   final _repository = TaskRepository();
   List<TaskSummary> _tasks = [];
   List<TaskList> _lists = [];
+  final Set<int> _selectedTaskIds = {};
+  bool _selectionMode = false;
   bool _loading = true;
   static const _filterOptions = {
     CollectionView.today: ['Open', 'Completed'],
@@ -114,7 +118,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              _CollectionTopBar(onSort: _showSortOptions),
+              _CollectionTopBar(
+                onSort: _showSortOptions,
+                selectionMode: _selectionMode,
+                selectedCount: _selectedTaskIds.length,
+                onExitSelection: _exitSelectionMode,
+              ),
               SizedBox(
                 height: 12,
               ),
@@ -180,7 +189,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
               label: label,
               selected: selected,
               onTap: () {
-                setState(() => _selectedFilter = label);
+                setState(() {
+                  _selectedFilter = label;
+                  _selectionMode = false;
+                  _selectedTaskIds.clear();
+                });
                 _reload();
               },
             );
@@ -245,115 +258,141 @@ class _CollectionScreenState extends State<CollectionScreen> {
         title: task.title,
         category: task.listTitle ?? 'No list',
         completed: task.isCompleted,
+        selectionMode: _selectionMode,
+        selected: _selectedTaskIds.contains(task.id),
         onToggle: () async {
-          await _repository.setTaskCompleted(task.id, !task.isCompleted);
-          await _reload();
+          if (_selectionMode) {
+            setState(() {
+              if (!_selectedTaskIds.add(task.id)) {
+                _selectedTaskIds.remove(task.id);
+              }
+            });
+          } else {
+            await _repository.setTaskCompleted(task.id, !task.isCompleted);
+            await _reload();
+          }
         },
+        onLongPress: (anchorContext) =>
+            _showTaskActionMenu(task, anchorContext),
+      ),
+    );
+  }
+
+  void _exitSelectionMode() {
+    setState(() {
+      _selectionMode = false;
+      _selectedTaskIds.clear();
+    });
+  }
+
+  Future<void> _showTaskActionMenu(
+    TaskSummary task,
+    BuildContext anchorContext,
+  ) async {
+    final action = await TaskActionMenu.show(
+      context: context,
+      anchorContext: anchorContext,
+      hasDueDate: task.dueDate != null,
+      hasPriority: task.priority != null,
+    );
+    if (!mounted || action == null) return;
+
+    switch (action) {
+      case TaskAction.select:
+        setState(() {
+          _selectionMode = true;
+          _selectedTaskIds.add(task.id);
+        });
+        break;
+      case TaskAction.editDueDate:
+        final dueDate = await showDatePicker(
+          context: context,
+          initialDate: task.dueDate ?? DateTime.now(),
+          firstDate: DateTime(2000),
+          lastDate: DateTime(2100),
+        );
+        if (dueDate != null) {
+          await _repository.setTaskDueDate(task.id, dueDate);
+          await _reload();
+        }
+        break;
+      case TaskAction.removeDueDate:
+        await _repository.setTaskDueDate(task.id, null);
+        await _reload();
+        break;
+      case TaskAction.editPriority:
+        final priority = await _choosePriority();
+        if (priority != null) {
+          await _repository.setTaskPriority(task.id, priority);
+          await _reload();
+        }
+        break;
+      case TaskAction.removePriority:
+        await _repository.setTaskPriority(task.id, null);
+        await _reload();
+        break;
+      case TaskAction.moveToList:
+        final target = await _chooseTaskList();
+        if (target != null) {
+          await _repository.moveTaskToList(task.id, target.id);
+          await _reload();
+        }
+        break;
+    }
+  }
+
+  Future<TaskPriority?> _choosePriority() => showDialog<TaskPriority>(
+    context: context,
+    builder: (dialogContext) => SimpleDialog(
+      title: const Text('Set priority'),
+      children: TaskPriority.values
+          .map(
+            (priority) => SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, priority),
+              child: Text(priority.name),
+            ),
+          )
+          .toList(),
+    ),
+  );
+
+  Future<_TaskListTarget?> _chooseTaskList() async {
+    final lists = await _repository.getLists();
+    if (!mounted) return null;
+    if (lists.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Create a list before moving this task.')),
+      );
+      return null;
+    }
+    return showDialog<_TaskListTarget>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Move to list'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(
+              dialogContext,
+              const _TaskListTarget(null),
+            ),
+            child: const Text('No list'),
+          ),
+          for (final list in lists)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _TaskListTarget(list.id),
+              ),
+              child: Text(list.title),
+            ),
+        ],
       ),
     );
   }
 
   Future<void> _createTask() async {
-    if (_lists.isEmpty) {
-      final lists = await _repository.getLists();
-      if (!mounted) return;
-      setState(() => _lists = lists);
-    }
-    final titleController = TextEditingController();
-    int? listId = widget.listId;
-    var priority = TaskPriority.medium;
-    DateTime? dueDate;
-    final shouldSave = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('New task'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: titleController,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Task title'),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<int?>(
-                  initialValue: listId,
-                  decoration: const InputDecoration(labelText: 'List'),
-                  hint: const Text('No list'),
-                  items: [
-                    const DropdownMenuItem<int?>(
-                      value: null,
-                      child: Text('No list'),
-                    ),
-                    ..._lists.map(
-                      (list) => DropdownMenuItem<int?>(
-                        value: list.id,
-                        child: Text(list.title),
-                      ),
-                    ),
-                  ],
-                  onChanged: (value) => setDialogState(() => listId = value),
-                ),
-                DropdownButtonFormField<TaskPriority>(
-                  initialValue: priority,
-                  decoration: const InputDecoration(labelText: 'Priority'),
-                  items: TaskPriority.values
-                      .map(
-                        (item) => DropdownMenuItem(
-                          value: item,
-                          child: Text(item.name),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) setDialogState(() => priority = value);
-                  },
-                ),
-                TextButton.icon(
-                  onPressed: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: dueDate ?? DateTime.now(),
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) setDialogState(() => dueDate = picked);
-                  },
-                  icon: const Icon(Icons.calendar_month_outlined),
-                  label: Text(
-                    dueDate == null
-                        ? 'Add due date'
-                        : '${dueDate!.day}/${dueDate!.month}/${dueDate!.year}',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Create'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (shouldSave == true && titleController.text.trim().isNotEmpty) {
-      await _repository.createTask(
-        title: titleController.text,
-        listId: listId,
-        dueDate: dueDate,
-        priority: priority,
-      );
-      await _reload();
-    }
-    titleController.dispose();
+    await Navigator.of(context).push(NewTaskPage.route(listId: widget.listId));
+    await _reload();
   }
 
   Future<void> _createList() async {
@@ -421,6 +460,12 @@ class _CollectionScreenState extends State<CollectionScreen> {
   void _showSortOptions() => debugPrint('Sort options for $_title');
 }
 
+class _TaskListTarget {
+  const _TaskListTarget(this.id);
+
+  final int? id;
+}
+
 const _headingStyle = TextStyle(
   fontFamily: 'Montaga',
   color: AppColors.textPrimary,
@@ -437,9 +482,17 @@ const _dateStyle = TextStyle(
 );
 
 class _CollectionTopBar extends StatelessWidget {
-  const _CollectionTopBar({required this.onSort});
+  const _CollectionTopBar({
+    required this.onSort,
+    required this.selectionMode,
+    required this.selectedCount,
+    required this.onExitSelection,
+  });
 
   final VoidCallback onSort;
+  final bool selectionMode;
+  final int selectedCount;
+  final VoidCallback onExitSelection;
 
   @override
   Widget build(BuildContext context) {
@@ -447,26 +500,51 @@ class _CollectionTopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          _DateButton(
-            icon: Icons.chevron_left,
-            onTap: () => Navigator.pop(context),
-          ),
-          const Spacer(),
-          IconButton(
-            onPressed: onSort,
-            icon: Icon(
-              Icons.filter_list_rounded,
-              size: 24,
+          if (selectionMode) ...[
+            IconButton(
+              onPressed: onExitSelection,
+              icon: const Icon(Icons.close, size: 22),
+              style: IconButton.styleFrom(
+                foregroundColor: AppColors.textSecondary,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(40, 40),
+                maximumSize: const Size(40, 40),
+                side: const BorderSide(
+                  color: AppColors.inputBorder,
+                  width: 1.5,
+                ),
+                shape: const CircleBorder(),
+              ),
             ),
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.accentColor1,
-              foregroundColor: AppColors.textSecondary,
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(40, 40),
-              maximumSize: const Size(40, 40),
-              shape: const CircleBorder(),
+            const SizedBox(width: 12),
+            Text(
+              '$selectedCount selected',
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                color: AppColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
+          ] else ...[
+            _DateButton(
+              icon: Icons.chevron_left,
+              onTap: () => Navigator.pop(context),
+            ),
+            const Spacer(),
+            IconButton(
+              onPressed: onSort,
+              icon: const Icon(Icons.filter_list_rounded, size: 24),
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.accentColor1,
+                foregroundColor: AppColors.textSecondary,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(40, 40),
+                maximumSize: const Size(40, 40),
+                shape: const CircleBorder(),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -592,14 +670,14 @@ class _SkeletonRowState extends State<_SkeletonRow>
       child: Row(
         children: [
           Container(
-            width: 30,
-            height: 30,
+            width: 26,
+            height: 26,
             decoration: BoxDecoration(
               border: Border.all(color: const Color(0x35A09FB1), width: 3),
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 10),
           Expanded(
             child: CustomPaint(painter: _SkeletonLinePainter(widget.variant)),
           ),
@@ -619,12 +697,14 @@ class _SkeletonLinePainter extends CustomPainter {
     final paint = Paint()
       ..color = const Color(0x309C9BAB)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
+      ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final scale = size.width / 210;
+    final scaleX = size.width * 0.72 / 210;
+    const scaleY = 0.8;
     canvas.save();
-    canvas.scale(scale, 1);
+    canvas.translate(0, (size.height - 40 * scaleY) / 2);
+    canvas.scale(scaleX, scaleY);
     final path = Path();
     if (variant == 0) {
       path
@@ -666,71 +746,85 @@ class _TaskRow extends StatelessWidget {
     required this.title,
     required this.category,
     required this.completed,
+    required this.selectionMode,
+    required this.selected,
     required this.onToggle,
+    required this.onLongPress,
   });
 
   final String title;
   final String category;
   final bool completed;
+  final bool selectionMode;
+  final bool selected;
   final VoidCallback onToggle;
+  final ValueChanged<BuildContext> onLongPress;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          onTap: onToggle,
-          child: Container(
-            margin: const EdgeInsets.only(top: 2),
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              color: completed ? AppColors.darkButtonBackground : null,
-              border: Border.all(color: AppColors.inputBorder, width: 1.6),
-              borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context) => Material(
+    color: selectionMode && selected
+        ? const Color(0x55444358)
+        : Colors.transparent,
+    borderRadius: BorderRadius.circular(12),
+    child: InkWell(
+      onTap: onToggle,
+      onLongPress: () => onLongPress(context),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 2),
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: (selectionMode ? selected : completed)
+                    ? AppColors.darkButtonBackground
+                    : null,
+                border: Border.all(color: AppColors.inputBorder, width: 1.6),
+                shape: selectionMode ? BoxShape.circle : BoxShape.rectangle,
+                borderRadius: selectionMode ? null : BorderRadius.circular(8),
+              ),
+              child: (selectionMode ? selected : completed)
+                  ? const Icon(
+                      Icons.check,
+                      size: 16,
+                      color: AppColors.textPrimary,
+                    )
+                  : null,
             ),
-            child: completed
-                ? const Icon(
-                    Icons.check,
-                    size: 16,
-                    color: AppColors.textPrimary,
-                  )
-                : null,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: GestureDetector(
-            onTap: onToggle,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    height: 1.45,
-                    decoration: completed ? TextDecoration.lineThrough : null,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      color: AppColors.textPrimary,
+                      fontSize: 18,
+                      height: 1.45,
+                      decoration: completed ? TextDecoration.lineThrough : null,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  category,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
+                  const SizedBox(height: 4),
+                  Text(
+                    category,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      color: AppColors.textSecondary,
+                      fontSize: 14,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }
