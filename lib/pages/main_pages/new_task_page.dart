@@ -86,68 +86,151 @@ class _NewTaskPageState extends State<NewTaskPage> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 26),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: IconButton(
-                            tooltip: 'Close',
-                            onPressed: _close,
-                            icon: const Icon(Icons.close, size: 22),
-                            style: IconButton.styleFrom(
-                              foregroundColor: AppColors.textSecondary,
-                              padding: EdgeInsets.zero,
-                              minimumSize: const Size(38, 38),
-                              maximumSize: const Size(38, 38),
-                              side: const BorderSide(
-                                color: AppColors.inputBorder,
-                                width: 1.5,
+        body: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 60,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: keyboardOpen ? 1 : 0,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  child: const _KeyboardGlow(),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 26),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: IconButton(
+                                tooltip: 'Close',
+                                onPressed: _close,
+                                icon: const Icon(Icons.close, size: 22),
+                                style: IconButton.styleFrom(
+                                  foregroundColor: AppColors.textSecondary,
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(38, 38),
+                                  maximumSize: const Size(38, 38),
+                                  side: const BorderSide(
+                                    color: AppColors.inputBorder,
+                                    width: 1.5,
+                                  ),
+                                  shape: const CircleBorder(),
+                                ),
                               ),
-                              shape: const CircleBorder(),
                             ),
-                          ),
+                            const SizedBox(height: 12),
+                            _NewTaskCard(
+                              controller: _titleController,
+                              isList: _selectedType == 'List',
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 12),
-                        _NewTaskCard(
-                          controller: _titleController,
-                          isList: _selectedType == 'List',
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(26, 8, 26, 18),
+                    child: _CreationActions(
+                      selectedType: _selectedType,
+                      onTypeSelected: (type) =>
+                          setState(() => _selectedType = type),
+                      canCreate: _titleController.text.trim().isNotEmpty,
+                      onCreate: _create,
+                    ),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(26, 8, 26, 18),
-                child: _CreationActions(
-                  selectedType: _selectedType,
-                  onTypeSelected: (type) =>
-                      setState(() => _selectedType = type),
-                  canCreate: _titleController.text.trim().isNotEmpty,
-                  onCreate: _create,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _KeyboardGlow extends StatelessWidget {
+  const _KeyboardGlow();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.expand(
+      child: CustomPaint(painter: _KeyboardGlowPainter()),
+    );
+  }
+}
+
+class _KeyboardGlowPainter extends CustomPainter {
+  const _KeyboardGlowPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final color = AppColors.accentColor2;
+
+    canvas.saveLayer(rect, Paint());
+
+    // 1) The tube light: vertical falloff, strongest at the bottom edge.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [
+            color.withValues(alpha: 0.75),
+            color.withValues(alpha: 0.25),
+            color.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.45, 1.0],
+        ).createShader(rect),
+    );
+
+    // 2) Horizontal intensity: rises non-uniformly to a peak at 70% of the
+    //    width, then falls off non-uniformly to the right edge.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..blendMode = BlendMode.dstIn
+        ..shader = LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.20),
+            Colors.white.withValues(alpha: 0.35),
+            Colors.white.withValues(alpha: 1.0),
+            Colors.white.withValues(alpha: 0.75),
+            Colors.white.withValues(alpha: 0.45),
+            Colors.white.withValues(alpha: 0.12),
+          ],
+          stops: const [0.0, 0.35, 0.6, 0.7, 0.88, 1.0],
+        ).createShader(rect),
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _NewTaskCard extends StatelessWidget {
