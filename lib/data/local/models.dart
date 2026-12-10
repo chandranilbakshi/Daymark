@@ -46,7 +46,7 @@ class TaskItem {
     required this.id,
     required this.title,
     required this.listId,
-    required this.priority,
+    this.priority,
     required this.isCompleted,
     required this.createdAt,
     this.dueDate,
@@ -56,7 +56,7 @@ class TaskItem {
   final String title;
   final int? listId;
   final DateTime? dueDate;
-  final TaskPriority priority;
+  final TaskPriority? priority;
   final bool isCompleted;
   final DateTime createdAt;
 
@@ -67,7 +67,9 @@ class TaskItem {
     dueDate: row['due_at'] == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(row['due_at']! as int),
-    priority: TaskPriority.values[row['priority']! as int],
+    priority: row['priority'] == null
+        ? null
+        : TaskPriority.values[row['priority']! as int],
     isCompleted: (row['is_completed']! as int) == 1,
     createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int),
   );
@@ -80,7 +82,7 @@ class TaskSummary {
     required this.title,
     required this.listId,
     required this.listTitle,
-    required this.priority,
+    this.priority,
     required this.isCompleted,
     this.dueDate,
   });
@@ -90,7 +92,7 @@ class TaskSummary {
   final int? listId;
   final String? listTitle;
   final DateTime? dueDate;
-  final TaskPriority priority;
+  final TaskPriority? priority;
   final bool isCompleted;
 
   factory TaskSummary.fromMap(Map<String, Object?> row) => TaskSummary(
@@ -101,7 +103,9 @@ class TaskSummary {
     dueDate: row['due_at'] == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(row['due_at']! as int),
-    priority: TaskPriority.values[row['priority']! as int],
+    priority: row['priority'] == null
+        ? null
+        : TaskPriority.values[row['priority']! as int],
     isCompleted: (row['is_completed']! as int) == 1,
   );
 }
