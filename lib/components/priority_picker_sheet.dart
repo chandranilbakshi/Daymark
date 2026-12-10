@@ -76,20 +76,23 @@ class _PriorityPickerSheetState extends State<PriorityPickerSheet> {
     return BottomPopup(
       title: 'Set priority',
       onAction: () => Navigator.of(context).pop(_selectedPriority),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in _options)
-            _PriorityOptionRow(
-              label: option.label,
-              icon: option.icon,
-              color: option.color,
-              shortcut: option.shortcut,
-              selected: option.priority == _selectedPriority,
-              onTap: () => setState(() => _selectedPriority = option.priority),
-            ),
-          const SizedBox(height: 8),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final option in _options)
+              _PriorityOptionRow(
+                label: option.label,
+                icon: option.icon,
+                color: option.color,
+                shortcut: option.shortcut,
+                selected: option.priority == _selectedPriority,
+                onTap: () =>
+                    setState(() => _selectedPriority = option.priority),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -113,51 +116,46 @@ class _PriorityOptionRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-    child: Material(
-      color: selected ? AppColors.accentColor1 : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          height: 40,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                Icon(icon, color: color, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                    ),
+  Widget build(BuildContext context) => Material(
+    color: selected ? AppColors.accentColor1 : Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 40,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
                   ),
                 ),
-                Container(
-                  width: 22,
-                  height: 22,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: AppColors.accentColor1,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '$shortcut',
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
+              ),
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.accentColor1,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '$shortcut',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
