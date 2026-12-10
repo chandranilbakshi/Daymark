@@ -6,11 +6,13 @@ import '../theme/app_colors.dart';
 
 enum TaskAction {
   select,
+  editTaskTitle,
   editDueDate,
   removeDueDate,
   editPriority,
   removePriority,
   moveToList,
+  delete,
 }
 
 class TaskActionMenu {
@@ -55,50 +57,60 @@ class _TaskActionMenu extends StatelessWidget {
   final bool hasDueDate;
   final bool hasPriority;
 
-  static const _itemHeight = 48.0;
   static const _horizontalMargin = 16.0;
 
   @override
   Widget build(BuildContext context) {
-    final actionCount = _actionCount;
-    final dividerCount = 2;
-    final desiredHeight = actionCount * _itemHeight + dividerCount * 13;
     final safePadding = MediaQuery.paddingOf(context);
 
     return Material(
       color: Colors.transparent,
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final menuWidth = math
+              .min(228.0, constraints.maxWidth - 32)
+              .toDouble();
+          final textWidth = menuWidth - 64;
+          double itemHeight(String label) =>
+              _measureItemHeight(context, label, textWidth);
+          final labels = <String>[
+            'Select',
+            'Edit task title',
+            if (hasDueDate) 'Edit due date',
+            if (hasDueDate) 'Remove due date',
+            if (!hasDueDate) 'Add due date',
+            if (hasPriority) 'Edit priority',
+            if (hasPriority) 'Remove priority',
+            if (!hasPriority) 'Add priority',
+            'Move to list',
+            'Delete',
+          ];
+          final desiredHeight = labels.fold<double>(39, (height, label) {
+            return height + itemHeight(label);
+          });
           final spaceAbove = anchorRect.top - safePadding.top - 8;
           final spaceBelow =
               constraints.maxHeight -
               safePadding.bottom -
               anchorRect.bottom -
               8;
-          final openBelow = spaceBelow >= spaceAbove;
-          final availableHeight = math
-              .max(spaceAbove, spaceBelow)
-              .clamp(120.0, constraints.maxHeight - safePadding.vertical)
-              .toDouble();
-          final menuHeight = math
-              .min(desiredHeight, availableHeight)
-              .toDouble();
-          final menuWidth = math
-              .min(288.0, constraints.maxWidth - 32)
-              .toDouble();
           final maxLeft = constraints.maxWidth - menuWidth - _horizontalMargin;
           final left = anchorRect.left
               .clamp(_horizontalMargin, maxLeft)
               .toDouble();
+          final fitsBelow = desiredHeight <= spaceBelow;
+          final fitsAbove = desiredHeight <= spaceAbove;
+          final openBelow =
+              fitsBelow || (!fitsAbove && spaceBelow >= spaceAbove);
           final preferredTop = openBelow
               ? anchorRect.bottom + 8
-              : anchorRect.top - menuHeight - 8;
-          final top = preferredTop
-              .clamp(
-                safePadding.top + 8,
-                constraints.maxHeight - safePadding.bottom - menuHeight - 8,
-              )
-              .toDouble();
+              : anchorRect.top - desiredHeight - 8;
+          final minTop = safePadding.top + 8;
+          final maxTop = math.max(
+            minTop,
+            constraints.maxHeight - safePadding.bottom - desiredHeight - 8,
+          );
+          final top = preferredTop.clamp(minTop, maxTop).toDouble();
 
           return Stack(
             children: [
@@ -112,76 +124,99 @@ class _TaskActionMenu extends StatelessWidget {
                 left: left,
                 top: top,
                 width: menuWidth,
-                height: menuHeight,
                 child: Material(
-                  color: AppColors.background,
                   elevation: 12,
                   clipBehavior: Clip.antiAlias,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.accentColor1),
-                  ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildItem(
-                          context,
-                          TaskAction.select,
-                          Icons.check_circle_outline,
-                          'Select',
-                        ),
-                        _divider(),
-                        if (hasDueDate) ...[
-                          _buildItem(
-                            context,
-                            TaskAction.editDueDate,
-                            Icons.calendar_month_outlined,
-                            'Edit due date',
-                          ),
-                          _buildItem(
-                            context,
-                            TaskAction.removeDueDate,
-                            Icons.remove,
-                            'Remove due date',
-                          ),
-                        ] else
-                          _buildItem(
-                            context,
-                            TaskAction.editDueDate,
-                            Icons.calendar_month_outlined,
-                            'Add due date',
-                          ),
-                        if (hasPriority) ...[
-                          _buildItem(
-                            context,
-                            TaskAction.editPriority,
-                            Icons.bar_chart_rounded,
-                            'Edit priority',
-                          ),
-                          _buildItem(
-                            context,
-                            TaskAction.removePriority,
-                            Icons.remove,
-                            'Remove priority',
-                          ),
-                        ] else
-                          _buildItem(
-                            context,
-                            TaskAction.editPriority,
-                            Icons.bar_chart_rounded,
-                            'Add priority',
-                          ),
-                        _divider(),
-                        _buildItem(
-                          context,
-                          TaskAction.moveToList,
-                          Icons.drive_file_move_outline,
-                          'Move to list',
-                        ),
-                      ],
+                    borderRadius: BorderRadius.circular(14),
+                    side: const BorderSide(
+                      color: AppColors.accentColor1,
+                      width: 1.5,
                     ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildItem(
+                        context,
+                        TaskAction.select,
+                        Icons.check_circle_outline,
+                        'Select',
+                        itemHeight('Select'),
+                      ),
+                      _divider(),
+                      _buildItem(
+                        context,
+                        TaskAction.editTaskTitle,
+                        Icons.edit_outlined,
+                        'Edit task title',
+                        itemHeight('Edit task title'),
+                      ),
+                      if (hasDueDate) ...[
+                        _buildItem(
+                          context,
+                          TaskAction.editDueDate,
+                          Icons.calendar_month_outlined,
+                          'Edit due date',
+                          itemHeight('Edit due date'),
+                        ),
+                        _buildItem(
+                          context,
+                          TaskAction.removeDueDate,
+                          Icons.remove,
+                          'Remove due date',
+                          itemHeight('Remove due date'),
+                        ),
+                      ] else
+                        _buildItem(
+                          context,
+                          TaskAction.editDueDate,
+                          Icons.calendar_month_outlined,
+                          'Add due date',
+                          itemHeight('Add due date'),
+                        ),
+                      if (hasPriority) ...[
+                        _buildItem(
+                          context,
+                          TaskAction.editPriority,
+                          Icons.bar_chart_rounded,
+                          'Edit priority',
+                          itemHeight('Edit priority'),
+                        ),
+                        _buildItem(
+                          context,
+                          TaskAction.removePriority,
+                          Icons.remove,
+                          'Remove priority',
+                          itemHeight('Remove priority'),
+                        ),
+                      ] else
+                        _buildItem(
+                          context,
+                          TaskAction.editPriority,
+                          Icons.bar_chart_rounded,
+                          'Add priority',
+                          itemHeight('Add priority'),
+                        ),
+                      _divider(),
+                      _buildItem(
+                        context,
+                        TaskAction.moveToList,
+                        Icons.drive_file_move_outline,
+                        'Move to list',
+                        itemHeight('Move to list'),
+                      ),
+                      _divider(),
+                      _buildItem(
+                        context,
+                        TaskAction.delete,
+                        Icons.delete_outline,
+                        'Delete',
+                        itemHeight('Delete'),
+                        isDestructive: true,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -192,7 +227,21 @@ class _TaskActionMenu extends StatelessWidget {
     );
   }
 
-  int get _actionCount => 4 + (hasDueDate ? 1 : 0) + (hasPriority ? 1 : 0);
+  double _measureItemHeight(
+    BuildContext context,
+    String label,
+    double textWidth,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: const TextStyle(fontFamily: 'Inter', fontSize: 16),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: textWidth);
+    return math.max(38.0, math.max(painter.height, 22) + 16).toDouble();
+  }
 
   Widget _divider() => const Padding(
     padding: EdgeInsets.symmetric(vertical: 6, horizontal: 14),
@@ -204,23 +253,33 @@ class _TaskActionMenu extends StatelessWidget {
     TaskAction action,
     IconData icon,
     String label,
-  ) => InkWell(
+    double itemHeight, {
+    bool isDestructive = false,
+  }) => InkWell(
     onTap: () => Navigator.of(context).pop(action),
-    child: SizedBox(
-      height: _itemHeight,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: itemHeight),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
-            Icon(icon, size: 19, color: AppColors.textSecondary),
-            const SizedBox(width: 14),
+            Icon(
+              icon,
+              size: 22,
+              color: isDestructive
+                  ? AppColors.accentColor2
+                  : AppColors.textSecondary,
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Inter',
-                  color: AppColors.textPrimary,
-                  fontSize: 15,
+                  color: isDestructive
+                      ? AppColors.accentColor2
+                      : AppColors.textPrimary,
+                  fontSize: 16,
                 ),
               ),
             ),
