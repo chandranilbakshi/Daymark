@@ -191,7 +191,6 @@ class _KeyboardGlowPainter extends CustomPainter {
 
     canvas.saveLayer(rect, Paint());
 
-    // 1) The tube light: vertical falloff, strongest at the bottom edge.
     canvas.drawRect(
       rect,
       Paint()
@@ -207,8 +206,6 @@ class _KeyboardGlowPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // 2) Horizontal intensity: rises non-uniformly to a peak at 70% of the
-    //    width, then falls off non-uniformly to the right edge.
     canvas.drawRect(
       rect,
       Paint()
