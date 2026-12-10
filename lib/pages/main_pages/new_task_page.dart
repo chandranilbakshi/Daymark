@@ -80,11 +80,8 @@ class _NewTaskPageState extends State<NewTaskPage> {
       value: const SystemUiOverlayStyle(
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: AppColors.background,
-        systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.background,
         body: SafeArea(
           child: Column(
             children: [
@@ -92,7 +89,7 @@ class _NewTaskPageState extends State<NewTaskPage> {
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(27, 26, 27, 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 26),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -105,8 +102,8 @@ class _NewTaskPageState extends State<NewTaskPage> {
                             style: IconButton.styleFrom(
                               foregroundColor: AppColors.textSecondary,
                               padding: EdgeInsets.zero,
-                              minimumSize: const Size(44, 44),
-                              maximumSize: const Size(44, 44),
+                              minimumSize: const Size(38, 38),
+                              maximumSize: const Size(38, 38),
                               side: const BorderSide(
                                 color: AppColors.inputBorder,
                                 width: 1.5,
@@ -115,7 +112,7 @@ class _NewTaskPageState extends State<NewTaskPage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         _NewTaskCard(controller: _titleController),
                       ],
                     ),
@@ -123,7 +120,7 @@ class _NewTaskPageState extends State<NewTaskPage> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(27, 8, 27, 18),
+                padding: const EdgeInsets.fromLTRB(26, 8, 26, 18),
                 child: _CreationActions(
                   selectedType: _selectedType,
                   onTypeSelected: (type) =>
@@ -146,24 +143,30 @@ class _NewTaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const metadataItems = <({IconData icon, String label})>[
+      (icon: Icons.list_alt_outlined, label: 'List'),
+      (icon: Icons.calendar_month_outlined, label: 'Due date'),
+      (icon: Icons.flag_outlined, label: 'Priority'),
+    ];
+
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF2C2B3C),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF3B3A4D)),
+        color: AppColors.inputBackground,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.inputBorder),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 19, 20, 18),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             child: TextField(
               controller: controller,
               autofocus: false,
               style: const TextStyle(
                 fontFamily: 'Inter',
                 color: AppColors.textPrimary,
-                fontSize: 30,
+                fontSize: 26,
                 fontWeight: FontWeight.w600,
               ),
               cursorColor: AppColors.textPrimary,
@@ -172,7 +175,7 @@ class _NewTaskCard extends StatelessWidget {
                 hintStyle: TextStyle(
                   fontFamily: 'Inter',
                   color: AppColors.textHint,
-                  fontSize: 30,
+                  fontSize: 26,
                   fontWeight: FontWeight.w600,
                 ),
                 isDense: true,
@@ -181,20 +184,20 @@ class _NewTaskCard extends StatelessWidget {
               ),
             ),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFF3A394B)),
+          const Divider(height: 1, thickness: 1, color: AppColors.inputBorder),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 19, vertical: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: const [
-                _MetadataChip(icon: Icons.inbox_outlined, label: 'Inbox'),
-                _MetadataChip(
-                  icon: Icons.calendar_month_outlined,
-                  label: 'Due date',
-                ),
-                _MetadataChip(icon: Icons.person_outline, label: 'Assignee'),
-              ],
+              children: metadataItems
+                  .map(
+                    (item) => _MetadataChip(
+                      icon: item.icon,
+                      label: item.label,
+                    ),
+                  )
+                  .toList(),
             ),
           ),
         ],
@@ -214,7 +217,7 @@ class _MetadataChip extends StatelessWidget {
     return CustomPaint(
       foregroundPainter: _DashedPillPainter(),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -225,7 +228,7 @@ class _MetadataChip extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: 'Inter',
                 color: AppColors.textSecondary,
-                fontSize: 15,
+                fontSize: 14,
               ),
             ),
           ],
@@ -246,7 +249,7 @@ class _DashedPillPainter extends CustomPainter {
         ),
       );
     final paint = Paint()
-      ..color = const Color(0xFF464556)
+      ..color = AppColors.darkButtonBackground
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
 
@@ -303,7 +306,6 @@ class _CreationActions extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
         Row(
           children: [
             _TypeChip(
@@ -314,14 +316,14 @@ class _CreationActions extends StatelessWidget {
             ),
             const Spacer(),
             SizedBox(
-              width: 58,
-              height: 58,
+              width: 54,
+              height: 54,
               child: IconButton.filled(
                 tooltip: 'Create',
                 onPressed: onCreate,
                 icon: const Icon(Icons.check, size: 26),
                 style: IconButton.styleFrom(
-                  backgroundColor: const Color(0xFF963B41),
+                  backgroundColor: AppColors.accentColor2,
                   foregroundColor: AppColors.textPrimary,
                   shape: const CircleBorder(),
                 ),
@@ -356,41 +358,42 @@ class _TypeChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(28),
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
-        child: CustomPaint(
-          foregroundPainter: selected ? null : _DashedPillPainter(),
-          child: Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            decoration: BoxDecoration(
-              color: selected ? const Color(0xFF535267) : Colors.transparent,
-              borderRadius: BorderRadius.circular(28),
-              border: selected
-                  ? Border.all(color: const Color(0xFF535267))
-                  : null,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.darkButtonBackground
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: selected
+                  ? AppColors.darkButtonBackground
+                  : AppColors.inputBorder,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                color: selected
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
+                size: 19,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Inter',
                   color: selected
                       ? AppColors.textPrimary
                       : AppColors.textSecondary,
-                  size: 19,
+                  fontSize: 14,
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    color: selected
-                        ? AppColors.textPrimary
-                        : AppColors.textSecondary,
-                    fontSize: 15,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
