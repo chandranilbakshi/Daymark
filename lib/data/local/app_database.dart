@@ -5,7 +5,7 @@ class AppDatabase {
   AppDatabase._();
 
   static final AppDatabase instance = AppDatabase._();
-  static const _databaseName = 'daymark_v2.db';
+  static const _databaseName = 'daymark_v3.db';
   static const _databaseVersion = 1;
 
   Database? _database;
@@ -46,7 +46,7 @@ class AppDatabase {
         title TEXT NOT NULL,
         list_id INTEGER,
         due_at INTEGER,
-        priority INTEGER NOT NULL DEFAULT 1 CHECK (priority BETWEEN 0 AND 2),
+        priority INTEGER CHECK (priority BETWEEN 0 AND 2),
         is_completed INTEGER NOT NULL DEFAULT 0 CHECK (is_completed IN (0, 1)),
         created_at INTEGER NOT NULL,
         FOREIGN KEY (list_id) REFERENCES task_lists(id) ON DELETE SET NULL
