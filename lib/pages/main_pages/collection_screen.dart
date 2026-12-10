@@ -1,54 +1,88 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/local/models.dart';
+import '../../data/local/task_repository.dart';
 import '../../theme/app_colors.dart';
 
-enum CollectionView { inbox, today, tasks, lists }
+enum CollectionView { today, tasks, lists }
 
 class CollectionScreen extends StatefulWidget {
-  const CollectionScreen({required this.view});
+  const CollectionScreen({
+    super.key,
+    required this.view,
+    this.folderId,
+    this.folderTitle,
+    this.listId,
+    this.listTitle,
+  });
 
   final CollectionView view;
+  final int? folderId;
+  final String? folderTitle;
+  final int? listId;
+  final String? listTitle;
 
   @override
   State<CollectionScreen> createState() => _CollectionScreenState();
 }
 
 class _CollectionScreenState extends State<CollectionScreen> {
-  static const _taskTitles = [
-    'Try Talk: add tasks via voice',
-    'Create your first list in the homescreen',
-    'Tap and hold this task, then drag',
-    'Swipe left on this task to add subtasks & more',
-    'Add due dates by typing phrases like "Tomorrow" or "Monday at 10am"',
-    'Tap anywhere and just start typing',
-    'Tap the checkbox to complete this task',
-  ];
-
-  static const _taskCategory = '👋 Getting Started';
+  final _repository = TaskRepository();
+  List<TaskSummary> _tasks = [];
+  List<TaskList> _lists = [];
+  bool _loading = true;
   static const _filterOptions = {
     CollectionView.today: ['Open', 'Completed'],
-    CollectionView.tasks: ['Tasks for me', 'Others', 'Upcoming'],
-    CollectionView.lists: ['All', 'Shared', 'Private'],
+    CollectionView.tasks: ['All', 'Open', 'Upcoming', 'Done'],
   };
 
   late DateTime _selectedDate = DateTime.now();
   String _selectedFilter = '';
-  final Set<int> _completedTasks = {};
-  bool _meetingFavorite = false;
-  bool _gettingStartedFavorite = true;
 
   @override
   void initState() {
     super.initState();
     _selectedFilter = _filterOptions[widget.view]?.first ?? '';
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    if (mounted && !_loading) setState(() => _loading = true);
+
+    if (widget.view == CollectionView.lists) {
+      final lists = await _repository.getLists(folderId: widget.folderId);
+      if (!mounted) return;
+      setState(() {
+        _lists = lists;
+        _tasks = [];
+        _loading = false;
+      });
+      return;
+    }
+
+    final filter = switch (_selectedFilter) {
+      'Open' => TaskFilter.open,
+      'Completed' || 'Done' => TaskFilter.completed,
+      'Upcoming' => TaskFilter.upcoming,
+      _ => TaskFilter.all,
+    };
+    final tasks = await _repository.getTaskSummaries(
+      filter: filter,
+      listId: widget.listId,
+      dueOn: widget.view == CollectionView.today ? _selectedDate : null,
+    );
+    if (!mounted) return;
+    setState(() {
+      _tasks = tasks;
+      _loading = false;
+    });
   }
 
   String get _title => switch (widget.view) {
-    CollectionView.inbox => 'Inbox',
     CollectionView.today => 'Today',
-    CollectionView.tasks => 'Tasks',
-    CollectionView.lists => 'Lists',
+    CollectionView.tasks => widget.listTitle ?? 'Tasks',
+    CollectionView.lists => widget.folderTitle ?? 'Lists',
   };
 
   String get _formattedDate {
@@ -93,9 +127,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ),
               _CollectionBottomBar(
                 view: widget.view,
-                onNewTask: () => debugPrint('Create new task'),
+                onNewTask: _createTask,
                 onTalk: () => debugPrint('Talk'),
-                onNewList: () => debugPrint('Create new list'),
+                onNewList: _createList,
               ),
             ],
           ),
@@ -131,109 +165,233 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final options = _filterOptions[widget.view];
     if (options == null) return const SizedBox.shrink();
 
-    return SizedBox(
-      height: 50,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: options.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final label = options[index];
-          final selected = label == _selectedFilter;
-          return _CategoryChip(
-            label: label,
-            selected: selected,
-            onTap: () => setState(() => _selectedFilter = label),
-          );
-        },
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 12),
+      child: SizedBox(
+        height: 34,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: options.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final label = options[index];
+            final selected = label == _selectedFilter;
+            return _CategoryChip(
+              label: label,
+              selected: selected,
+              onTap: () {
+                setState(() => _selectedFilter = label);
+                _reload();
+              },
+            );
+          },
+        ),
       ),
     );
   }
 
-  List<int> get _visibleTaskIndices {
-    final isCompletedTab = _selectedFilter == 'Completed';
-    return List.generate(_taskTitles.length, (index) => index)
-        .where((index) => _completedTasks.contains(index) == isCompletedTab)
-        .toList();
-  }
-
-  bool get _hasCategoryChips => widget.view != CollectionView.inbox;
-
   int get _scrollItemCount {
     final contentCount = switch (widget.view) {
-      CollectionView.inbox || CollectionView.today => 3,
-      CollectionView.tasks =>
-        _visibleTaskIndices.isEmpty ? 1 : _visibleTaskIndices.length,
-      CollectionView.lists => 2,
+      CollectionView.today ||
+      CollectionView.tasks => _loading || _tasks.isEmpty ? 3 : _tasks.length,
+      CollectionView.lists => _loading || _lists.isEmpty ? 3 : _lists.length,
     };
-    return 1 + (_hasCategoryChips ? 1 : 0) + contentCount;
+    return 1 + 1 + contentCount;
   }
 
   Widget _buildScrollItem(BuildContext context, int itemIndex) {
     if (itemIndex == 0) return _buildHeading();
 
     var contentIndex = itemIndex - 1;
-    if (_hasCategoryChips) {
-      if (contentIndex == 0) return _buildCategoryChips();
-      contentIndex--;
-    }
+    if (contentIndex == 0) return _buildCategoryChips();
+    contentIndex--;
 
     switch (widget.view) {
-      case CollectionView.inbox:
       case CollectionView.today:
-        return _SkeletonRow(variant: contentIndex);
+        if (_loading || _tasks.isEmpty) {
+          return _SkeletonRow(variant: contentIndex, isPulsing: _loading);
+        }
+        return _buildTaskRow(_tasks[contentIndex]);
       case CollectionView.tasks:
-        final indices = _visibleTaskIndices;
-        if (indices.isEmpty) {
-          return SizedBox(
-            height: 160,
-            child: Center(
-              child: Text(
-                _selectedFilter == 'Completed'
-                    ? 'No completed tasks'
-                    : 'No tasks',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 15,
-                ),
+        if (_loading || _tasks.isEmpty) {
+          return _SkeletonRow(variant: contentIndex, isPulsing: _loading);
+        }
+        return _buildTaskRow(_tasks[contentIndex]);
+      case CollectionView.lists:
+        if (_loading || _lists.isEmpty) {
+          return _SkeletonRow(variant: contentIndex, isPulsing: _loading);
+        }
+        final list = _lists[contentIndex];
+        return _ListRow(
+          icon: '📋',
+          title: list.title,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (context) => CollectionScreen(
+                view: CollectionView.tasks,
+                listId: list.id,
+                listTitle: list.title,
               ),
             ),
-          );
-        }
-        final taskIndex = indices[contentIndex];
-        return _TaskRow(
-          title: _taskTitles[taskIndex],
-          category: _taskCategory,
-          completed: _completedTasks.contains(taskIndex),
-          onToggle: () => setState(() {
-            if (!_completedTasks.add(taskIndex)) {
-              _completedTasks.remove(taskIndex);
-            }
-          }),
-        );
-      case CollectionView.lists:
-        return switch (contentIndex) {
-          0 => _ListRow(
-            icon: '📅',
-            title: 'Meeting: $_formattedDate',
-            favorite: _meetingFavorite,
-            onFavorite: () =>
-                setState(() => _meetingFavorite = !_meetingFavorite),
           ),
-          _ => _ListRow(
-            icon: '👋',
-            title: 'Getting Started',
-            favorite: _gettingStartedFavorite,
-            onFavorite: () => setState(
-              () => _gettingStartedFavorite = !_gettingStartedFavorite,
+        );
+    }
+  }
+
+  Widget _buildTaskRow(TaskSummary task) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: _TaskRow(
+        title: task.title,
+        category: task.listTitle ?? 'No list',
+        completed: task.isCompleted,
+        onToggle: () async {
+          await _repository.setTaskCompleted(task.id, !task.isCompleted);
+          await _reload();
+        },
+      ),
+    );
+  }
+
+  Future<void> _createTask() async {
+    if (_lists.isEmpty) {
+      final lists = await _repository.getLists();
+      if (!mounted) return;
+      setState(() => _lists = lists);
+    }
+    final titleController = TextEditingController();
+    int? listId = widget.listId;
+    var priority = TaskPriority.medium;
+    DateTime? dueDate;
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('New task'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'Task title'),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int?>(
+                  initialValue: listId,
+                  decoration: const InputDecoration(labelText: 'List'),
+                  hint: const Text('No list'),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('No list'),
+                    ),
+                    ..._lists.map(
+                      (list) => DropdownMenuItem<int?>(
+                        value: list.id,
+                        child: Text(list.title),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) => setDialogState(() => listId = value),
+                ),
+                DropdownButtonFormField<TaskPriority>(
+                  initialValue: priority,
+                  decoration: const InputDecoration(labelText: 'Priority'),
+                  items: TaskPriority.values
+                      .map(
+                        (item) => DropdownMenuItem(
+                          value: item,
+                          child: Text(item.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => priority = value);
+                  },
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: dueDate ?? DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) setDialogState(() => dueDate = picked);
+                  },
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: Text(
+                    dueDate == null
+                        ? 'Add due date'
+                        : '${dueDate!.day}/${dueDate!.month}/${dueDate!.year}',
+                  ),
+                ),
+              ],
             ),
           ),
-        };
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Create'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (shouldSave == true && titleController.text.trim().isNotEmpty) {
+      await _repository.createTask(
+        title: titleController.text,
+        listId: listId,
+        dueDate: dueDate,
+        priority: priority,
+      );
+      await _reload();
     }
+    titleController.dispose();
+  }
+
+  Future<void> _createList() async {
+    final titleController = TextEditingController();
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('New list'),
+        content: TextField(
+          controller: titleController,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'List name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    if (shouldSave == true && titleController.text.trim().isNotEmpty) {
+      await _repository.createList(
+        title: titleController.text,
+        folderId: widget.folderId,
+      );
+      await _reload();
+    }
+    titleController.dispose();
   }
 
   void _changeDate(int days) {
     setState(() => _selectedDate = _selectedDate.add(Duration(days: days)));
+    _reload();
   }
 
   Future<void> _pickDate() async {
@@ -254,7 +412,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
         child: child!,
       ),
     );
-    if (selected != null && mounted) setState(() => _selectedDate = selected);
+    if (selected != null && mounted) {
+      setState(() => _selectedDate = selected);
+      _reload();
+    }
   }
 
   void _showSortOptions() => debugPrint('Sort options for $_title');
@@ -345,51 +506,105 @@ class _CategoryChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(24),
-    child: Container(
-      decoration: BoxDecoration(
-        color: selected ? AppColors.accentColor1 : Colors.transparent,
-        border: Border.all(
-          color: selected ? AppColors.accentColor1 : AppColors.inputBorder,
-          width: 1.5,
-        ),
-        borderRadius: BorderRadius.circular(24),
+  Widget build(BuildContext context) => Material(
+    color: selected ? AppColors.darkButtonBackground : AppColors.accentColor1,
+    shape: StadiumBorder(
+      side: BorderSide(
+        color: selected
+            ? AppColors.darkButtonBackground
+            : AppColors.inputBorder,
+        width: 1.5,
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-          fontSize: 15,
+    ),
+    child: InkWell(
+      onTap: onTap,
+      customBorder: const StadiumBorder(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+              fontSize: 14,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
         ),
       ),
     ),
   );
 }
 
-class _SkeletonRow extends StatelessWidget {
-  const _SkeletonRow({required this.variant});
+class _SkeletonRow extends StatefulWidget {
+  const _SkeletonRow({required this.variant, required this.isPulsing});
 
   final int variant;
+  final bool isPulsing;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 48,
-    child: Row(
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0x35A09FB1), width: 3),
-            borderRadius: BorderRadius.circular(10),
+  State<_SkeletonRow> createState() => _SkeletonRowState();
+}
+
+class _SkeletonRowState extends State<_SkeletonRow>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+  late final Animation<double> _opacity = Tween<double>(
+    begin: 0.3,
+    end: 0.8,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isPulsing) _controller.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SkeletonRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isPulsing && !oldWidget.isPulsing) {
+      _controller.repeat(reverse: true);
+    } else if (!widget.isPulsing && oldWidget.isPulsing) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _opacity,
+    builder: (context, child) => Opacity(
+      opacity: widget.isPulsing ? _opacity.value : 0.5,
+      child: child,
+    ),
+    child: SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0x35A09FB1), width: 3),
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(child: CustomPaint(painter: _SkeletonLinePainter(variant))),
-      ],
+          const SizedBox(width: 16),
+          Expanded(
+            child: CustomPaint(painter: _SkeletonLinePainter(widget.variant)),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -460,60 +675,63 @@ class _TaskRow extends StatelessWidget {
   final VoidCallback onToggle;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      GestureDetector(
-        onTap: onToggle,
-        child: Container(
-          margin: const EdgeInsets.only(top: 2),
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(
-            color: completed ? AppColors.darkButtonBackground : null,
-            border: Border.all(color: AppColors.inputBorder, width: 1.6),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: completed
-              ? const Icon(
-                  Icons.check,
-                  size: 16,
-                  color: AppColors.textPrimary,
-                )
-              : null,
-        ),
-      ),
-      const SizedBox(width: 13),
-      Expanded(
-        child: GestureDetector(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
           onTap: onToggle,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  color: AppColors.textPrimary,
-                  fontSize: 18,
-                  height: 1.45,
-                  decoration: completed ? TextDecoration.lineThrough : null,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                category,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  color: AppColors.textSecondary,
-                  fontSize: 14,
-                ),
-              ),
-            ],
+          child: Container(
+            margin: const EdgeInsets.only(top: 2),
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: completed ? AppColors.darkButtonBackground : null,
+              border: Border.all(color: AppColors.inputBorder, width: 1.6),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: completed
+                ? const Icon(
+                    Icons.check,
+                    size: 16,
+                    color: AppColors.textPrimary,
+                  )
+                : null,
           ),
         ),
-      ),
-    ],
+        const SizedBox(width: 12),
+        Expanded(
+          child: GestureDetector(
+            onTap: onToggle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    color: AppColors.textPrimary,
+                    fontSize: 18,
+                    height: 1.45,
+                    decoration: completed ? TextDecoration.lineThrough : null,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  category,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -521,43 +739,34 @@ class _ListRow extends StatelessWidget {
   const _ListRow({
     required this.icon,
     required this.title,
-    required this.favorite,
-    required this.onFavorite,
+    required this.onTap,
   });
 
   final String icon;
   final String title;
-  final bool favorite;
-  final VoidCallback onFavorite;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 58,
-    child: Row(
-      children: [
-        Text(icon, style: const TextStyle(fontSize: 20)),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              color: AppColors.textPrimary,
-              fontSize: 18,
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: SizedBox(
+      height: 58,
+      child: Row(
+        children: [
+          Text(icon, style: const TextStyle(fontSize: 20)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                color: AppColors.textPrimary,
+                fontSize: 18,
+              ),
             ),
           ),
-        ),
-        IconButton(
-          onPressed: onFavorite,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 36),
-          icon: Icon(
-            favorite ? Icons.star : Icons.star_border,
-            color: AppColors.textSecondary,
-            size: 20,
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -578,8 +787,7 @@ class _CollectionBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLists = view == CollectionView.lists;
-    final showTalk =
-        view == CollectionView.inbox || view == CollectionView.today;
+    final showTalk = view == CollectionView.today;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
