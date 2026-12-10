@@ -169,6 +169,13 @@ class _NewTaskCard extends StatelessWidget {
         color: AppColors.inputBackground,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.inputBorder),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 24,
+            offset: Offset(0, 12),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -177,7 +184,7 @@ class _NewTaskCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             child: TextField(
               controller: controller,
-              autofocus: false,
+              autofocus: true,
               style: const TextStyle(
                 fontFamily: 'Inter',
                 color: AppColors.textPrimary,
@@ -341,9 +348,19 @@ class _CreationActions extends StatelessWidget {
               onTap: () => onTypeSelected('New meeting note'),
             ),
             const Spacer(),
-            SizedBox(
+            Container(
               width: 54,
               height: 54,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x55000000),
+                    blurRadius: 14,
+                    offset: Offset(0, 7),
+                  ),
+                ],
+              ),
               child: IconButton.filled(
                 tooltip: 'Create',
                 onPressed: canCreate ? onCreate : null,
