@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../components/priority_picker_sheet.dart';
 import '../../components/task_action_menu.dart';
 import '../../data/local/models.dart';
 import '../../data/local/task_repository.dart';
@@ -35,6 +36,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   List<TaskList> _lists = [];
   final Set<int> _selectedTaskIds = {};
   bool _selectionMode = false;
+  int? _activeMenuTaskId;
   bool _loading = true;
   static const _filterOptions = {
     CollectionView.today: ['Open', 'Completed'],
@@ -260,6 +262,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
         completed: task.isCompleted,
         selectionMode: _selectionMode,
         selected: _selectedTaskIds.contains(task.id),
+        menuOpen: _activeMenuTaskId == task.id,
         onToggle: () async {
           if (_selectionMode) {
             setState(() {
@@ -289,13 +292,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
     TaskSummary task,
     BuildContext anchorContext,
   ) async {
+    setState(() => _activeMenuTaskId = task.id);
     final action = await TaskActionMenu.show(
       context: context,
       anchorContext: anchorContext,
       hasDueDate: task.dueDate != null,
       hasPriority: task.priority != null,
     );
-    if (!mounted || action == null) return;
+    if (!mounted) return;
+    setState(() => _activeMenuTaskId = null);
+    if (action == null) return;
 
     switch (action) {
       case TaskAction.select:
@@ -321,7 +327,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
         await _reload();
         break;
       case TaskAction.editPriority:
-        final priority = await _choosePriority();
+        final priority = await _choosePriority(task.priority);
         if (priority != null) {
           await _repository.setTaskPriority(task.id, priority);
           await _reload();
@@ -341,20 +347,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
     }
   }
 
-  Future<TaskPriority?> _choosePriority() => showDialog<TaskPriority>(
-    context: context,
-    builder: (dialogContext) => SimpleDialog(
-      title: const Text('Set priority'),
-      children: TaskPriority.values
-          .map(
-            (priority) => SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialogContext, priority),
-              child: Text(priority.name),
-            ),
-          )
-          .toList(),
-    ),
-  );
+  Future<TaskPriority?> _choosePriority(TaskPriority? current) =>
+      PriorityPickerSheet.show(context, initialPriority: current);
 
   Future<_TaskListTarget?> _chooseTaskList() async {
     final lists = await _repository.getLists();
@@ -391,7 +385,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   Future<void> _createTask() async {
-    await Navigator.of(context).push(NewTaskPage.route(listId: widget.listId));
+    await Navigator.of(context).push(
+      NewTaskPage.route(listId: widget.listId, folderId: widget.folderId),
+    );
     await _reload();
   }
 
@@ -748,6 +744,7 @@ class _TaskRow extends StatelessWidget {
     required this.completed,
     required this.selectionMode,
     required this.selected,
+    required this.menuOpen,
     required this.onToggle,
     required this.onLongPress,
   });
@@ -757,12 +754,13 @@ class _TaskRow extends StatelessWidget {
   final bool completed;
   final bool selectionMode;
   final bool selected;
+  final bool menuOpen;
   final VoidCallback onToggle;
   final ValueChanged<BuildContext> onLongPress;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: selectionMode && selected
+    color: (selectionMode && selected) || menuOpen
         ? const Color(0x55444358)
         : Colors.transparent,
     borderRadius: BorderRadius.circular(12),
