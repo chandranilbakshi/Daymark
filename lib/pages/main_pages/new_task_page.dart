@@ -5,14 +5,15 @@ import '../../data/local/task_repository.dart';
 import '../../theme/app_colors.dart';
 
 class NewTaskPage extends StatefulWidget {
-  const NewTaskPage({super.key, this.listId});
+  const NewTaskPage({super.key, this.listId, this.folderId});
 
   final int? listId;
+  final int? folderId;
 
-  static Route<void> route({int? listId}) {
+  static Route<void> route({int? listId, int? folderId}) {
     return PageRouteBuilder<void>(
       pageBuilder: (context, animation, secondaryAnimation) =>
-          NewTaskPage(listId: listId),
+          NewTaskPage(listId: listId, folderId: folderId),
       transitionDuration: const Duration(milliseconds: 360),
       reverseTransitionDuration: const Duration(milliseconds: 300),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -42,8 +43,18 @@ class _NewTaskPageState extends State<NewTaskPage> {
   String _selectedType = 'Task';
 
   @override
+  void initState() {
+    super.initState();
+    _titleController.addListener(_onTitleChanged);
+  }
+
+  void _onTitleChanged() => setState(() {});
+
+  @override
   void dispose() {
-    _titleController.dispose();
+    _titleController
+      ..removeListener(_onTitleChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -51,25 +62,24 @@ class _NewTaskPageState extends State<NewTaskPage> {
 
   Future<void> _create() async {
     final title = _titleController.text.trim();
-    if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a task title first.')),
-      );
-      return;
-    }
+    if (title.isEmpty) return;
 
-    if (_selectedType != 'Task') {
+    if (_selectedType != 'Task' && _selectedType != 'List') {
       _close();
       return;
     }
 
     try {
-      await _repository.createTask(title: title, listId: widget.listId);
+      if (_selectedType == 'Task') {
+        await _repository.createTask(title: title, listId: widget.listId);
+      } else {
+        await _repository.createList(title: title, folderId: widget.folderId);
+      }
       if (mounted) _close();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not create the task.')),
+        const SnackBar(content: Text('Could not create this item.')),
       );
     }
   }
@@ -113,7 +123,10 @@ class _NewTaskPageState extends State<NewTaskPage> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        _NewTaskCard(controller: _titleController),
+                        _NewTaskCard(
+                          controller: _titleController,
+                          isList: _selectedType == 'List',
+                        ),
                       ],
                     ),
                   ),
@@ -125,6 +138,7 @@ class _NewTaskPageState extends State<NewTaskPage> {
                   selectedType: _selectedType,
                   onTypeSelected: (type) =>
                       setState(() => _selectedType = type),
+                  canCreate: _titleController.text.trim().isNotEmpty,
                   onCreate: _create,
                 ),
               ),
@@ -137,9 +151,10 @@ class _NewTaskPageState extends State<NewTaskPage> {
 }
 
 class _NewTaskCard extends StatelessWidget {
-  const _NewTaskCard({required this.controller});
+  const _NewTaskCard({required this.controller, required this.isList});
 
   final TextEditingController controller;
+  final bool isList;
 
   @override
   Widget build(BuildContext context) {
@@ -170,9 +185,9 @@ class _NewTaskCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
               cursorColor: AppColors.textPrimary,
-              decoration: const InputDecoration(
-                hintText: 'New task',
-                hintStyle: TextStyle(
+              decoration: InputDecoration(
+                hintText: isList ? 'New list' : 'New task',
+                hintStyle: const TextStyle(
                   fontFamily: 'Inter',
                   color: AppColors.textHint,
                   fontSize: 26,
@@ -184,22 +199,31 @@ class _NewTaskCard extends StatelessWidget {
               ),
             ),
           ),
-          const Divider(height: 1, thickness: 1, color: AppColors.inputBorder),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: metadataItems
-                  .map(
-                    (item) => _MetadataChip(
-                      icon: item.icon,
-                      label: item.label,
-                    ),
-                  )
-                  .toList(),
+          if (!isList) ...[
+            const Divider(
+              height: 1,
+              thickness: 1,
+              color: AppColors.inputBorder,
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 18,
+              ),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: metadataItems
+                    .map(
+                      (item) => _MetadataChip(
+                        icon: item.icon,
+                        label: item.label,
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -271,11 +295,13 @@ class _CreationActions extends StatelessWidget {
   const _CreationActions({
     required this.selectedType,
     required this.onTypeSelected,
+    required this.canCreate,
     required this.onCreate,
   });
 
   final String selectedType;
   final ValueChanged<String> onTypeSelected;
+  final bool canCreate;
   final VoidCallback onCreate;
 
   @override
@@ -320,11 +346,14 @@ class _CreationActions extends StatelessWidget {
               height: 54,
               child: IconButton.filled(
                 tooltip: 'Create',
-                onPressed: onCreate,
+                onPressed: canCreate ? onCreate : null,
                 icon: const Icon(Icons.check, size: 26),
                 style: IconButton.styleFrom(
                   backgroundColor: AppColors.accentColor2,
+                  disabledBackgroundColor: Color(0xFF6b2f31),
                   foregroundColor: AppColors.textPrimary,
+                  disabledForegroundColor:
+                      AppColors.darkButtonDisabledForeground,
                   shape: const CircleBorder(),
                 ),
               ),
