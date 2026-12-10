@@ -80,14 +80,14 @@ class TaskRepository {
     required String title,
     int? listId,
     DateTime? dueDate,
-    TaskPriority priority = TaskPriority.medium,
+    TaskPriority? priority,
   }) async {
     final db = await _database.database;
     return db.insert('tasks', {
       'title': _requiredText(title, 'Task title'),
       'list_id': listId,
       'due_at': dueDate?.millisecondsSinceEpoch,
-      'priority': priority.index,
+      'priority': priority?.index,
       'is_completed': 0,
       'created_at': DateTime.now().millisecondsSinceEpoch,
     });
@@ -197,7 +197,7 @@ class TaskRepository {
         'title': _requiredText(task.title, 'Task title'),
         'list_id': task.listId,
         'due_at': task.dueDate?.millisecondsSinceEpoch,
-        'priority': task.priority.index,
+        'priority': task.priority?.index,
         'is_completed': task.isCompleted ? 1 : 0,
       },
       where: 'id = ?',
@@ -210,6 +210,36 @@ class TaskRepository {
     await db.update(
       'tasks',
       {'is_completed': isCompleted ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> setTaskDueDate(int id, DateTime? dueDate) async {
+    final db = await _database.database;
+    await db.update(
+      'tasks',
+      {'due_at': dueDate?.millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> setTaskPriority(int id, TaskPriority? priority) async {
+    final db = await _database.database;
+    await db.update(
+      'tasks',
+      {'priority': priority?.index},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> moveTaskToList(int id, int? listId) async {
+    final db = await _database.database;
+    await db.update(
+      'tasks',
+      {'list_id': listId},
       where: 'id = ?',
       whereArgs: [id],
     );
