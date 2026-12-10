@@ -205,6 +205,16 @@ class TaskRepository {
     );
   }
 
+  Future<void> updateTaskTitle(int id, String title) async {
+    final db = await _database.database;
+    await db.update(
+      'tasks',
+      {'title': _requiredText(title, 'Task title')},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> setTaskCompleted(int id, bool isCompleted) async {
     final db = await _database.database;
     await db.update(
