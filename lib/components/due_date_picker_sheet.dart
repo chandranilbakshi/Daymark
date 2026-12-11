@@ -206,7 +206,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Row(
               children: [
                 Expanded(
@@ -215,7 +215,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
                     style: const TextStyle(
                       fontFamily: 'Inter',
                       color: AppColors.textPrimary,
-                      fontSize: 18,
+                      fontSize: 16,
                     ),
                   ),
                 ),
@@ -223,7 +223,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
                   icon: Icons.arrow_back_rounded,
                   onTap: () => _changeMonth(-1),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 16),
                 _MonthButton(
                   icon: Icons.arrow_forward_rounded,
                   onTap: () => _changeMonth(1),
@@ -231,33 +231,40 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                for (final day in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        day,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          color: day == 'F'
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
-                          fontSize: 14,
+          Container(
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.accentColor1),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Row(
+                children: [
+                  for (final day in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          day,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            color: day == 'F'
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary,
+                            fontSize: 14,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           GridView.count(
             crossAxisCount: 7,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
             childAspectRatio: 1.15,
             children: [
               for (final date in days)
@@ -594,27 +601,32 @@ class _CalendarDay extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Material(
-      color: selected ? AppColors.accentColor2 : Colors.transparent,
-      shape: const CircleBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Center(
-            child: Text(
-              '${date.day}',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                color: selected
-                    ? AppColors.background
-                    : inCurrentMonth
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
-                fontSize: 14,
+  Widget build(BuildContext context) => Container(
+    color: date.weekday >= DateTime.saturday
+        ? AppColors.accentColor1
+        : Colors.transparent,
+    child: Center(
+      child: Material(
+        color: selected ? AppColors.accentColor2 : Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Center(
+              child: Text(
+                '${date.day}',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  color: selected
+                      ? AppColors.background
+                      : inCurrentMonth
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  fontSize: 14,
+                ),
               ),
             ),
           ),
@@ -638,9 +650,9 @@ class _MonthButton extends StatelessWidget {
       onTap: onTap,
       customBorder: const CircleBorder(),
       child: SizedBox(
-        width: 44,
-        height: 44,
-        child: Icon(icon, color: AppColors.textSecondary, size: 22),
+        width: 38,
+        height: 38,
+        child: Icon(icon, color: AppColors.textSecondary, size: 20),
       ),
     ),
   );
