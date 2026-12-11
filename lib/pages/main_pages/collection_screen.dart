@@ -270,7 +270,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: _TaskRow(
         title: task.title,
-        category: task.listTitle ?? 'No list',
+        list: task.listTitle,
+        priority: task.priority,
+        dueDate: task.dueDate,
         completed: task.isCompleted,
         selectionMode: _selectionMode,
         selected: _selectedTaskIds.contains(task.id),
@@ -416,12 +418,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Future<MoveToListSelection?> _chooseTaskList(TaskSummary task) async {
     final lists = await _repository.getLists();
     if (!mounted) return null;
-    if (lists.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Create a list before moving this task.')),
-      );
-      return null;
-    }
     return MoveToListSheet.show(
       context,
       lists: lists,
@@ -779,7 +775,9 @@ class _SkeletonLinePainter extends CustomPainter {
 class _TaskRow extends StatelessWidget {
   const _TaskRow({
     required this.title,
-    required this.category,
+    required this.list,
+    required this.priority,
+    required this.dueDate,
     required this.completed,
     required this.selectionMode,
     required this.selected,
@@ -793,7 +791,9 @@ class _TaskRow extends StatelessWidget {
   });
 
   final String title;
-  final String category;
+  final String? list;
+  final TaskPriority? priority;
+  final DateTime? dueDate;
   final bool completed;
   final bool selectionMode;
   final bool selected;
@@ -805,16 +805,33 @@ class _TaskRow extends StatelessWidget {
   final ValueChanged<BuildContext> onLongPress;
   final ValueChanged<String> onTitleSubmitted;
 
+  String _dueDateLabel(BuildContext context) {
+    final date = dueDate!;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dueDay = DateTime(date.year, date.month, date.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final localizations = MaterialLocalizations.of(context);
+
+    final label = dueDay == today
+        ? 'Today'
+        : dueDay == tomorrow
+        ? 'Tomorrow'
+        : localizations.formatMediumDate(date);
+    if (date.hour == 0 && date.minute == 0) return label;
+    return '$label, ${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(date))}';
+  }
+
   @override
   Widget build(BuildContext context) => Material(
     color: (selectionMode && selected) || menuOpen
         ? const Color(0x55444358)
         : Colors.transparent,
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(6),
     child: InkWell(
       onTap: isEditing ? null : onToggle,
       onLongPress: isEditing ? null : () => onLongPress(context),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(6),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
@@ -842,53 +859,79 @@ class _TaskRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Column(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (isEditing)
-                    TextField(
-                      controller: editController,
-                      focusNode: editFocusNode,
-                      autofocus: true,
-                      maxLines: 1,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: onTitleSubmitted,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        height: 1.45,
-                        decoration: completed
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
-                      cursorColor: AppColors.textPrimary,
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                        border: InputBorder.none,
-                      ),
-                    )
-                  else
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        height: 1.45,
-                        decoration: completed
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
+                  if (priority != null) ...[
+                    Icon(
+                      _priorityIcon(priority!),
+                      color: _priorityColor(priority!),
+                      size: 22,
                     ),
-                  const SizedBox(height: 4),
-                  Text(
-                    category,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isEditing)
+                          TextField(
+                            controller: editController,
+                            focusNode: editFocusNode,
+                            autofocus: true,
+                            maxLines: 1,
+                            textInputAction: TextInputAction.done,
+                            onSubmitted: onTitleSubmitted,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: AppColors.textPrimary,
+                              fontSize: 16,
+                              height: 1.45,
+                              decoration: completed
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                            cursorColor: AppColors.textPrimary,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                              border: InputBorder.none,
+                            ),
+                          )
+                        else
+                          Text(
+                            title,
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              color: AppColors.textPrimary,
+                              fontSize: 16,
+                              height: 1.45,
+                              decoration: completed
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                          ),
+                        if (dueDate != null || (list?.isNotEmpty ?? false)) ...[
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              if (dueDate != null)
+                                _TaskMetadataItem(
+                                  icon: Icons.calendar_month_outlined,
+                                  label: _dueDateLabel(context),
+                                ),
+                              if (list?.isNotEmpty ?? false)
+                                _TaskMetadataItem(
+                                  icon: Icons.list_alt_outlined,
+                                  label: list!,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -898,6 +941,46 @@ class _TaskRow extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+IconData _priorityIcon(TaskPriority priority) => switch (priority) {
+  TaskPriority.high => Icons.signal_cellular_alt_rounded,
+  TaskPriority.medium => Icons.signal_cellular_alt_2_bar_rounded,
+  TaskPriority.low => Icons.signal_cellular_alt_1_bar_rounded,
+};
+
+Color _priorityColor(TaskPriority priority) => switch (priority) {
+  TaskPriority.high => const Color(0xFFE74A54),
+  TaskPriority.medium => const Color(0xFF8982E8),
+  TaskPriority.low => const Color(0xFF3B9AE8),
+};
+
+class _TaskMetadataItem extends StatelessWidget {
+  const _TaskMetadataItem({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, color: AppColors.textSecondary, size: 14),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontFamily: 'Inter',
+            color: AppColors.textSecondary,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    ],
   );
 }
 
