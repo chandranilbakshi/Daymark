@@ -164,16 +164,31 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Widget _buildHeading() {
     if (widget.view == CollectionView.today) {
       return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(_title, style: _headingStyle),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Text(_formattedDate, style: _dateStyle),
           const Spacer(),
-          _DateButton(icon: Icons.arrow_back, onTap: () => _changeDate(-1)),
-          const SizedBox(width: 8),
-          _DateButton(icon: Icons.calendar_month_outlined, onTap: _pickDate),
-          const SizedBox(width: 8),
-          _DateButton(icon: Icons.arrow_forward, onTap: () => _changeDate(1)),
+          _DateButton(
+            icon: Icons.arrow_back,
+            onTap: () => _changeDate(-1),
+            buttonHorizontalOffset: 8,
+          ),
+          IconButton(
+            onPressed: _pickDate,
+            icon: const Icon(Icons.calendar_month_outlined, size: 18),
+            style: IconButton.styleFrom(
+              foregroundColor: AppColors.textSecondary,
+              padding: EdgeInsets.zero,
+              shape: const CircleBorder(),
+            ),
+          ),
+          _DateButton(
+            icon: Icons.arrow_forward,
+            onTap: () => _changeDate(1),
+            buttonHorizontalOffset: -8,
+          ),
         ],
       );
     }
@@ -531,22 +546,24 @@ class _CollectionTopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
-          if (selectionMode) ...[
-            IconButton(
-              onPressed: onExitSelection,
-              icon: const Icon(Icons.close, size: 22),
-              style: IconButton.styleFrom(
-                foregroundColor: AppColors.textSecondary,
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(40, 40),
-                maximumSize: const Size(40, 40),
-                side: const BorderSide(
-                  color: AppColors.inputBorder,
-                  width: 1.5,
-                ),
-                shape: const CircleBorder(),
-              ),
+          IconButton(
+            onPressed: selectionMode
+                ? onExitSelection
+                : () => Navigator.pop(context),
+            icon: Icon(
+              selectionMode ? Icons.close : Icons.chevron_left,
+              size: selectionMode ? 22 : 28,
             ),
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.accentColor1,
+              foregroundColor: AppColors.textSecondary,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(40, 40),
+              maximumSize: const Size(40, 40),
+              shape: const CircleBorder(),
+            ),
+          ),
+          if (selectionMode) ...[
             const SizedBox(width: 12),
             Text(
               '$selectedCount selected',
@@ -558,10 +575,6 @@ class _CollectionTopBar extends StatelessWidget {
               ),
             ),
           ] else ...[
-            _DateButton(
-              icon: Icons.chevron_left,
-              onTap: () => Navigator.pop(context),
-            ),
             const Spacer(),
             IconButton(
               onPressed: onSort,
@@ -583,22 +596,30 @@ class _CollectionTopBar extends StatelessWidget {
 }
 
 class _DateButton extends StatelessWidget {
-  const _DateButton({required this.icon, required this.onTap});
+  const _DateButton({
+    required this.icon,
+    required this.onTap,
+    this.buttonHorizontalOffset = 0,
+  });
 
   final IconData icon;
   final VoidCallback onTap;
+  final double buttonHorizontalOffset;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: onTap,
-    icon: Icon(icon, size: 28),
-    style: IconButton.styleFrom(
-      backgroundColor: AppColors.accentColor1,
-      foregroundColor: AppColors.textSecondary,
-      padding: EdgeInsets.zero,
-      minimumSize: const Size(40, 40),
-      maximumSize: const Size(40, 40),
-      shape: const CircleBorder(),
+  Widget build(BuildContext context) => Transform.translate(
+    offset: Offset(buttonHorizontalOffset, 0),
+    child: IconButton(
+      onPressed: onTap,
+      icon: Icon(icon, size: 22),
+      style: IconButton.styleFrom(
+        backgroundColor: AppColors.accentColor1,
+        foregroundColor: AppColors.textSecondary,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(36, 36),
+        maximumSize: const Size(36, 36),
+        shape: const CircleBorder(),
+      ),
     ),
   );
 }
