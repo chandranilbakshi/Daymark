@@ -53,102 +53,65 @@ class MoveToListSheet extends StatefulWidget {
 }
 
 class _MoveToListSheetState extends State<MoveToListSheet> {
-  final _searchController = TextEditingController();
   late int? _selectedListId = widget.initialListId;
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final query = _searchController.text.trim().toLowerCase();
-    final filteredLists = widget.lists
-        .where((list) => list.title.toLowerCase().contains(query))
-        .toList();
-    final rowCount = filteredLists.length + 1;
-    final listHeight = math.min(320.0, rowCount * 50.0);
+    final rowCount = widget.lists.length + 1;
+    final maxPopupHeight = MediaQuery.sizeOf(context).height * 0.8;
+    const popupChromeHeight = 83.0;
+    final shouldScroll = rowCount * 40.0 + popupChromeHeight >= maxPopupHeight;
+    final listViewportHeight = math.max(
+      0.0,
+      maxPopupHeight - popupChromeHeight,
+    ).toDouble();
 
-    return BottomPopup(
+    Widget buildRow(int index) {
+      if (index == 0) {
+        return _ListChoiceRow(
+          title: 'No list',
+          icon: Icons.remove_circle_outline,
+          selected: _selectedListId == null,
+          onTap: () => setState(() => _selectedListId = null),
+        );
+      }
+      final list = widget.lists[index - 1];
+      return _ListChoiceRow(
+        title: list.title,
+        icon: Icons.list_alt_outlined,
+        selected: _selectedListId == list.id,
+        onTap: () => setState(() => _selectedListId = list.id),
+      );
+    }
+
+    final child = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: shouldScroll
+          ? SizedBox(
+              height: listViewportHeight,
+              child: ListView.builder(
+                itemCount: rowCount,
+                itemBuilder: (context, index) => buildRow(index),
+              ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var index = 0; index < rowCount; index++) buildRow(index),
+              ],
+            ),
+    );
+
+    final popup = BottomPopup(
       title: 'Move to list',
       onAction: () => Navigator.of(context).pop(
         MoveToListSelection(_selectedListId),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.search,
-                  color: AppColors.textSecondary,
-                  size: 20,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (_) => setState(() {}),
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                    ),
-                    decoration: const InputDecoration(
-                      hintText: 'Search...',
-                      hintStyle: TextStyle(color: AppColors.textSecondary),
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      border: InputBorder.none,
-                    ),
-                  ),
-                ),
-                if (_searchController.text.isNotEmpty)
-                  IconButton(
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {});
-                    },
-                    icon: const Icon(Icons.close, size: 18),
-                    color: AppColors.textSecondary,
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: AppColors.accentColor1),
-          SizedBox(
-            height: listHeight,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              itemCount: rowCount,
-              separatorBuilder: (context, index) => const SizedBox(height: 2),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return _ListChoiceRow(
-                    title: 'No list',
-                    icon: Icons.remove_circle_outline,
-                    selected: _selectedListId == null,
-                    onTap: () => setState(() => _selectedListId = null),
-                  );
-                }
-                final list = filteredLists[index - 1];
-                return _ListChoiceRow(
-                  title: list.title,
-                  icon: Icons.list_alt_outlined,
-                  selected: _selectedListId == list.id,
-                  onTap: () => setState(() => _selectedListId = list.id),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+      child: child,
     );
+    return shouldScroll
+        ? SizedBox(height: maxPopupHeight, child: popup)
+        : popup;
   }
 }
 
@@ -166,42 +129,37 @@ class _ListChoiceRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 10),
-    child: Material(
-      color: selected ? AppColors.accentColor1 : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          height: 46,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                Icon(icon, color: AppColors.textSecondary, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                    ),
+  Widget build(BuildContext context) => Material(
+    color: selected ? AppColors.accentColor1 : Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      child: SizedBox(
+        height: 40,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              Icon(icon, color: AppColors.textSecondary, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
                   ),
                 ),
-                if (selected)
-                  const Icon(
-                    Icons.check,
-                    color: AppColors.textPrimary,
-                    size: 18,
-                  ),
-              ],
-            ),
+              ),
+              if (selected)
+                const Icon(
+                  Icons.check,
+                  color: AppColors.textPrimary,
+                  size: 18,
+                ),
+            ],
           ),
         ),
       ),
