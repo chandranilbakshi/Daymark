@@ -57,16 +57,41 @@ enum _ReminderPreset {
 }
 
 class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
-  late DateTime _selectedDateTime =
-      widget.initialDateTime ?? _dateOnly(DateTime.now());
-  late DateTime _visibleMonth = DateTime(
-    _selectedDateTime.year,
-    _selectedDateTime.month,
+  late DateTime? _selectedDate = widget.initialDateTime == null
+      ? null
+      : _dateOnly(widget.initialDateTime!);
+  late DateTime _visibleMonth = _dateOnly(
+    widget.initialDateTime ?? DateTime.now(),
   );
-  late bool _hasSelectedTime =
-      _selectedDateTime.hour != 0 || _selectedDateTime.minute != 0;
+  late TimeOfDay? _selectedTime = widget.initialDateTime == null ||
+          (widget.initialDateTime!.hour == 0 &&
+              widget.initialDateTime!.minute == 0)
+      ? null
+      : TimeOfDay.fromDateTime(widget.initialDateTime!);
   bool _reminderExpanded = false;
-  _ReminderPreset _selectedReminder = _ReminderPreset.nineAmOnDueDate;
+  _ReminderPreset? _selectedReminder;
+
+  DateTime? get _selectedDateTime {
+    final date = _selectedDate;
+    if (date == null) return null;
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+      _selectedTime?.hour ?? 0,
+      _selectedTime?.minute ?? 0,
+    );
+  }
+
+  String? get _reminderLabel => switch (_selectedReminder) {
+    null => null,
+    _ReminderPreset.nineAmOnDueDate => '9 am on due date',
+    _ReminderPreset.noonOnDueDate => '12 pm on due date',
+    _ReminderPreset.sixPmOnDueDate => '6 pm on due date',
+    _ReminderPreset.oneDayBefore => '1 day before 9 am',
+    _ReminderPreset.oneWeekBefore => '1 week before 9 am',
+    _ReminderPreset.custom => 'Remind me...',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -85,17 +110,22 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: bodyMaxHeight),
         child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_reminderExpanded) ...[
                 _SelectedDateRow(
-                  dateTime: _selectedDateTime,
+                  dateTime: _selectedDate,
                   onTap: () => setState(() => _reminderExpanded = false),
                 ),
                 _ReminderHeader(
                   expanded: true,
                   onTap: () => setState(() => _reminderExpanded = false),
+                  selectedLabel: _reminderLabel,
+                  onClear: _selectedReminder == null
+                      ? null
+                      : () => setState(() => _selectedReminder = null),
                 ),
                 const Divider(height: 1, color: AppColors.accentColor1),
                 for (final preset in _ReminderPreset.values)
@@ -108,16 +138,18 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
                 _DateShortcut(
                   title: 'Today',
                   icon: Icons.calendar_month_outlined,
-                  selected: _isSameDate(_selectedDateTime, DateTime.now()),
+                  selected: _selectedDate != null &&
+                      _isSameDate(_selectedDate!, DateTime.now()),
                   onTap: () => _selectDate(DateTime.now()),
                 ),
                 _DateShortcut(
                   title: 'Tomorrow',
                   icon: Icons.calendar_month_outlined,
-                  selected: _isSameDate(
-                    _selectedDateTime,
-                    DateTime.now().add(const Duration(days: 1)),
-                  ),
+                  selected: _selectedDate != null &&
+                      _isSameDate(
+                        _selectedDate!,
+                        DateTime.now().add(const Duration(days: 1)),
+                      ),
                   onTap: () => _selectDate(
                     DateTime.now().add(const Duration(days: 1)),
                   ),
@@ -125,19 +157,24 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
                 _buildCalendar(context),
                 _SheetSectionRow(
                   icon: Icons.access_time_rounded,
-                  title: 'Time',
-                  trailing: !_hasSelectedTime
-                      ? null
+                  title: _selectedTime == null
+                      ? 'Time'
                       : MaterialLocalizations.of(
                           context,
-                        ).formatTimeOfDay(
-                          TimeOfDay.fromDateTime(_selectedDateTime),
-                        ),
+                        ).formatTimeOfDay(_selectedTime!),
                   onTap: _chooseTime,
+                  accentIcon: _selectedTime != null,
+                  onClear: _selectedTime == null
+                      ? null
+                      : () => setState(() => _selectedTime = null),
                 ),
                 _ReminderHeader(
                   expanded: false,
                   onTap: () => setState(() => _reminderExpanded = true),
+                  selectedLabel: _reminderLabel,
+                  onClear: _selectedReminder == null
+                      ? null
+                      : () => setState(() => _selectedReminder = null),
                 ),
               ],
             ],
@@ -192,7 +229,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
                 for (final day in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
@@ -217,14 +254,15 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
             crossAxisCount: 7,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
             childAspectRatio: 1.15,
             children: [
               for (final date in days)
                 _CalendarDay(
                   date: date,
                   inCurrentMonth: date.month == _visibleMonth.month,
-                  selected: _isSameDate(date, _selectedDateTime),
+                  selected: _selectedDate != null &&
+                      _isSameDate(date, _selectedDate!),
                   onTap: () => _selectDate(date),
                 ),
             ],
@@ -241,13 +279,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
 
   void _selectDate(DateTime date) {
     setState(() {
-      _selectedDateTime = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        _selectedDateTime.hour,
-        _selectedDateTime.minute,
-      );
+      _selectedDate = _dateOnly(date);
       _visibleMonth = DateTime(date.year, date.month);
     });
   }
@@ -264,19 +296,10 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
   Future<void> _chooseTime() async {
     final selected = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(_selectedDateTime),
+      initialTime: _selectedTime ?? TimeOfDay.now(),
     );
     if (selected == null || !mounted) return;
-    setState(() {
-      _selectedDateTime = DateTime(
-        _selectedDateTime.year,
-        _selectedDateTime.month,
-        _selectedDateTime.day,
-        selected.hour,
-        selected.minute,
-      );
-      _hasSelectedTime = true;
-    });
+    setState(() => _selectedTime = selected);
   }
 }
 
@@ -299,7 +322,7 @@ class _DateShortcut extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: SizedBox(
-        height: 48,
+        height: 40,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
@@ -331,15 +354,17 @@ class _DateShortcut extends StatelessWidget {
 class _SelectedDateRow extends StatelessWidget {
   const _SelectedDateRow({required this.dateTime, required this.onTap});
 
-  final DateTime dateTime;
+  final DateTime? dateTime;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => _SheetSectionRow(
     icon: Icons.calendar_month_outlined,
-    title: MaterialLocalizations.of(context).formatMediumDate(dateTime),
+    title: dateTime == null
+        ? 'No due date'
+        : MaterialLocalizations.of(context).formatMediumDate(dateTime!),
     onTap: onTap,
-    accentIcon: true,
+    accentIcon: dateTime != null,
   );
 }
 
@@ -348,15 +373,15 @@ class _SheetSectionRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.onTap,
-    this.trailing,
     this.accentIcon = false,
+    this.onClear,
   });
 
   final IconData icon;
   final String title;
-  final String? trailing;
   final bool accentIcon;
   final VoidCallback onTap;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -364,7 +389,7 @@ class _SheetSectionRow extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: SizedBox(
-        height: 68,
+        height: 48,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
@@ -387,13 +412,20 @@ class _SheetSectionRow extends StatelessWidget {
                   ),
                 ),
               ),
-              if (trailing != null)
-                Text(
-                  trailing!,
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
+              if (onClear != null)
+                IconButton(
+                  onPressed: onClear,
+                  tooltip: 'Clear $title',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 40,
+                  ),
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(
+                    Icons.close_rounded,
                     color: AppColors.textSecondary,
-                    fontSize: 14,
+                    size: 18,
                   ),
                 ),
             ],
@@ -405,10 +437,17 @@ class _SheetSectionRow extends StatelessWidget {
 }
 
 class _ReminderHeader extends StatelessWidget {
-  const _ReminderHeader({required this.expanded, required this.onTap});
+  const _ReminderHeader({
+    required this.expanded,
+    required this.onTap,
+    this.selectedLabel,
+    this.onClear,
+  });
 
   final bool expanded;
   final VoidCallback onTap;
+  final String? selectedLabel;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -419,33 +458,50 @@ class _ReminderHeader extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            height: 68,
+            height: 48,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
                   Icon(
                     Icons.notifications_none_rounded,
-                    color: expanded
+                    color: expanded || selectedLabel != null
                         ? AppColors.accentColor2
                         : AppColors.textSecondary,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
-                  const Text(
-                    'Remind me',
-                    style: TextStyle(
+                  Text(
+                    selectedLabel ?? 'Remind me',
+                    style: const TextStyle(
                       fontFamily: 'Inter',
                       color: AppColors.textPrimary,
                       fontSize: 16,
                     ),
                   ),
                   const Spacer(),
-                  Icon(
-                    expanded ? Icons.expand_less : Icons.expand_more,
-                    color: AppColors.textSecondary,
-                    size: 20,
-                  ),
+                  if (onClear != null)
+                    IconButton(
+                      onPressed: onClear,
+                      tooltip: 'Clear reminder',
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 40,
+                        height: 40,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.textSecondary,
+                        size: 18,
+                      ),
+                    )
+                  else
+                    Icon(
+                      expanded ? Icons.expand_less : Icons.expand_more,
+                      color: AppColors.textSecondary,
+                      size: 20,
+                    ),
                 ],
               ),
             ),
@@ -483,7 +539,7 @@ class _ReminderPresetRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
-          height: 46,
+          height: 40,
           child: Padding(
             padding: const EdgeInsets.only(left: 28, right: 20),
             child: Row(
