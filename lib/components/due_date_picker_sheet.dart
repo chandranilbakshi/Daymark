@@ -55,11 +55,17 @@ enum _ReminderPreset {
 }
 
 class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
+  static const _monthPageOrigin = 10000;
+
   late DateTime? _selectedDate = widget.initialDateTime == null
       ? null
       : _dateOnly(widget.initialDateTime!);
-  late DateTime _visibleMonth = _dateOnly(
+  late final DateTime _calendarStartMonth = _dateOnly(
     widget.initialDateTime ?? DateTime.now(),
+  );
+  late DateTime _visibleMonth = _calendarStartMonth;
+  late final PageController _monthPageController = PageController(
+    initialPage: _monthPageOrigin,
   );
   late TimeOfDay? _selectedTime =
       widget.initialDateTime == null ||
@@ -91,6 +97,12 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
     _ReminderPreset.oneWeekBefore => '1 week before 9 am',
     _ReminderPreset.custom => 'Remind me...',
   };
+
+  @override
+  void dispose() {
+    _monthPageController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -189,12 +201,6 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
 
   Widget _buildCalendar(BuildContext context) {
     final localizations = MaterialLocalizations.of(context);
-    final firstDay = DateTime(_visibleMonth.year, _visibleMonth.month);
-    final gridStart = firstDay.subtract(Duration(days: firstDay.weekday - 1));
-    final days = List<DateTime>.generate(
-      42,
-      (index) => gridStart.add(Duration(days: index)),
-    );
 
     return Container(
       decoration: const BoxDecoration(
@@ -260,27 +266,73 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
               ),
             ),
           ),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            childAspectRatio: 1.15,
-            children: [
-              for (final date in days)
-                _CalendarDay(
-                  date: date,
-                  inCurrentMonth: date.month == _visibleMonth.month,
-                  selected:
-                      _selectedDate != null &&
-                      _isSameDate(date, _selectedDate!),
-                  onTap: () => _selectDate(date),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final pageHeight = constraints.maxWidth / 7 / 1.15 * 6;
+              return SizedBox(
+                height: pageHeight,
+                child: PageView.builder(
+                  controller: _monthPageController,
+                  onPageChanged: _onMonthPageChanged,
+                  itemBuilder: (context, index) => _buildMonthGrid(
+                    _monthForPage(index),
+                  ),
                 ),
-            ],
+              );
+            },
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildMonthGrid(DateTime month) {
+    final firstDay = DateTime(month.year, month.month);
+    final gridStart = firstDay.subtract(Duration(days: firstDay.weekday - 1));
+    final days = List<DateTime>.generate(
+      42,
+      (index) => gridStart.add(Duration(days: index)),
+    );
+
+    return GridView.count(
+      crossAxisCount: 7,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      childAspectRatio: 1.15,
+      children: [
+        for (final date in days)
+          _CalendarDay(
+            date: date,
+            inCurrentMonth: date.month == month.month,
+            selected:
+                _selectedDate != null && _isSameDate(date, _selectedDate!),
+            onTap: () => _selectDate(date),
+          ),
+      ],
+    );
+  }
+
+  DateTime _monthForPage(int page) {
+    final monthOffset = page - _monthPageOrigin;
+    return DateTime(
+      _calendarStartMonth.year,
+      _calendarStartMonth.month + monthOffset,
+    );
+  }
+
+  int _pageForMonth(DateTime month) =>
+      _monthPageOrigin +
+      (month.year - _calendarStartMonth.year) * 12 +
+      month.month -
+      _calendarStartMonth.month;
+
+  void _onMonthPageChanged(int page) {
+    final month = _monthForPage(page);
+    if (month.year == _visibleMonth.year &&
+        month.month == _visibleMonth.month) {
+      return;
+    }
+    setState(() => _visibleMonth = month);
   }
 
   bool _isSameDate(DateTime first, DateTime second) =>
@@ -289,19 +341,38 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
       first.day == second.day;
 
   void _selectDate(DateTime date) {
+    final month = DateTime(date.year, date.month);
     setState(() {
       _selectedDate = _dateOnly(date);
-      _visibleMonth = DateTime(date.year, date.month);
     });
+    if (_monthPageController.hasClients) {
+      final page = _pageForMonth(month);
+      if ((_monthPageController.page ?? _monthPageOrigin).round() != page) {
+        _monthPageController.animateToPage(
+          page,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeInOut,
+        );
+      }
+    } else {
+      setState(() => _visibleMonth = month);
+    }
   }
 
   void _changeMonth(int amount) {
-    setState(() {
-      _visibleMonth = DateTime(
-        _visibleMonth.year,
-        _visibleMonth.month + amount,
+    final currentPage = _monthPageController.hasClients
+        ? (_monthPageController.page ?? _monthPageOrigin).round()
+        : _pageForMonth(_visibleMonth);
+    final targetPage = currentPage + amount;
+    if (_monthPageController.hasClients) {
+      _monthPageController.animateToPage(
+        targetPage,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeInOut,
       );
-    });
+    } else {
+      setState(() => _visibleMonth = _monthForPage(targetPage));
+    }
   }
 
   Future<void> _chooseTime() async {
