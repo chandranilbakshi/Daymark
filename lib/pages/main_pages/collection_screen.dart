@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../components/due_date_picker_sheet.dart';
+import '../../components/move_to_list_sheet.dart';
 import '../../components/priority_picker_sheet.dart';
 import '../../components/task_action_menu.dart';
 import '../../data/local/models.dart';
@@ -32,11 +34,14 @@ class CollectionScreen extends StatefulWidget {
 
 class _CollectionScreenState extends State<CollectionScreen> {
   final _repository = TaskRepository();
+  final _taskTitleController = TextEditingController();
+  final _taskTitleFocusNode = FocusNode();
   List<TaskSummary> _tasks = [];
   List<TaskList> _lists = [];
   final Set<int> _selectedTaskIds = {};
   bool _selectionMode = false;
   int? _activeMenuTaskId;
+  int? _editingTaskId;
   bool _loading = true;
   static const _filterOptions = {
     CollectionView.today: ['Open', 'Completed'],
@@ -51,6 +56,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
     super.initState();
     _selectedFilter = _filterOptions[widget.view]?.first ?? '';
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _taskTitleController.dispose();
+    _taskTitleFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _reload() async {
@@ -263,6 +275,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
         selectionMode: _selectionMode,
         selected: _selectedTaskIds.contains(task.id),
         menuOpen: _activeMenuTaskId == task.id,
+        isEditing: _editingTaskId == task.id,
+        editController: _taskTitleController,
+        editFocusNode: _taskTitleFocusNode,
+        onTitleSubmitted: (title) => _saveTaskTitle(task, title),
         onToggle: () async {
           if (_selectionMode) {
             setState(() {
@@ -288,6 +304,40 @@ class _CollectionScreenState extends State<CollectionScreen> {
     });
   }
 
+  void _startEditingTask(TaskSummary task) {
+    setState(() {
+      _editingTaskId = task.id;
+      _taskTitleController.value = TextEditingValue(
+        text: task.title,
+        selection: TextSelection.collapsed(offset: task.title.length),
+      );
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _editingTaskId == task.id) {
+        _taskTitleFocusNode.requestFocus();
+      }
+    });
+  }
+
+  Future<void> _saveTaskTitle(TaskSummary task, String value) async {
+    final title = value.trim();
+    if (title.isNotEmpty && title != task.title) {
+      try {
+        await _repository.updateTaskTitle(task.id, title);
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update the task title.')),
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _editingTaskId = null);
+    _taskTitleFocusNode.unfocus();
+    await _reload();
+  }
+
   Future<void> _showTaskActionMenu(
     TaskSummary task,
     BuildContext anchorContext,
@@ -310,15 +360,19 @@ class _CollectionScreenState extends State<CollectionScreen> {
           _selectedTaskIds.add(task.id);
         });
         break;
+      case TaskAction.editTaskTitle:
+        _startEditingTask(task);
+        break;
       case TaskAction.editDueDate:
-        final dueDate = await showDatePicker(
-          context: context,
-          initialDate: task.dueDate ?? DateTime.now(),
-          firstDate: DateTime(2000),
-          lastDate: DateTime(2100),
+        final selection = await DueDatePickerSheet.show(
+          context,
+          initialDateTime: task.dueDate,
         );
-        if (dueDate != null) {
-          await _repository.setTaskDueDate(task.id, dueDate);
+        if (selection != null) {
+          await _repository.setTaskDueDate(
+            task.id,
+            selection.cleared ? null : selection.dateTime,
+          );
           await _reload();
         }
         break;
@@ -338,11 +392,20 @@ class _CollectionScreenState extends State<CollectionScreen> {
         await _reload();
         break;
       case TaskAction.moveToList:
-        final target = await _chooseTaskList();
+        final target = await _chooseTaskList(task);
         if (target != null) {
-          await _repository.moveTaskToList(task.id, target.id);
+          await _repository.moveTaskToList(task.id, target.listId);
           await _reload();
         }
+        break;
+      case TaskAction.delete:
+        await _repository.deleteTask(task.id);
+        if (!mounted) return;
+        setState(() {
+          _selectedTaskIds.remove(task.id);
+          if (_selectedTaskIds.isEmpty) _selectionMode = false;
+        });
+        await _reload();
         break;
     }
   }
@@ -350,7 +413,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Future<TaskPriority?> _choosePriority(TaskPriority? current) =>
       PriorityPickerSheet.show(context, initialPriority: current);
 
-  Future<_TaskListTarget?> _chooseTaskList() async {
+  Future<MoveToListSelection?> _chooseTaskList(TaskSummary task) async {
     final lists = await _repository.getLists();
     if (!mounted) return null;
     if (lists.isEmpty) {
@@ -359,28 +422,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
       );
       return null;
     }
-    return showDialog<_TaskListTarget>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: const Text('Move to list'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(
-              dialogContext,
-              const _TaskListTarget(null),
-            ),
-            child: const Text('No list'),
-          ),
-          for (final list in lists)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(
-                dialogContext,
-                _TaskListTarget(list.id),
-              ),
-              child: Text(list.title),
-            ),
-        ],
-      ),
+    return MoveToListSheet.show(
+      context,
+      lists: lists,
+      initialListId: task.listId,
     );
   }
 
@@ -454,12 +499,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
   }
 
   void _showSortOptions() => debugPrint('Sort options for $_title');
-}
-
-class _TaskListTarget {
-  const _TaskListTarget(this.id);
-
-  final int? id;
 }
 
 const _headingStyle = TextStyle(
@@ -745,8 +784,12 @@ class _TaskRow extends StatelessWidget {
     required this.selectionMode,
     required this.selected,
     required this.menuOpen,
+    required this.isEditing,
+    required this.editController,
+    required this.editFocusNode,
     required this.onToggle,
     required this.onLongPress,
+    required this.onTitleSubmitted,
   });
 
   final String title;
@@ -755,8 +798,12 @@ class _TaskRow extends StatelessWidget {
   final bool selectionMode;
   final bool selected;
   final bool menuOpen;
+  final bool isEditing;
+  final TextEditingController editController;
+  final FocusNode editFocusNode;
   final VoidCallback onToggle;
   final ValueChanged<BuildContext> onLongPress;
+  final ValueChanged<String> onTitleSubmitted;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -765,8 +812,8 @@ class _TaskRow extends StatelessWidget {
         : Colors.transparent,
     borderRadius: BorderRadius.circular(12),
     child: InkWell(
-      onTap: onToggle,
-      onLongPress: () => onLongPress(context),
+      onTap: isEditing ? null : onToggle,
+      onLongPress: isEditing ? null : () => onLongPress(context),
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -798,16 +845,43 @@ class _TaskRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      color: AppColors.textPrimary,
-                      fontSize: 18,
-                      height: 1.45,
-                      decoration: completed ? TextDecoration.lineThrough : null,
+                  if (isEditing)
+                    TextField(
+                      controller: editController,
+                      focusNode: editFocusNode,
+                      autofocus: true,
+                      maxLines: 1,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: onTitleSubmitted,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: AppColors.textPrimary,
+                        fontSize: 18,
+                        height: 1.45,
+                        decoration: completed
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                      cursorColor: AppColors.textPrimary,
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        border: InputBorder.none,
+                      ),
+                    )
+                  else
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        color: AppColors.textPrimary,
+                        fontSize: 18,
+                        height: 1.45,
+                        decoration: completed
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 4),
                   Text(
                     category,
