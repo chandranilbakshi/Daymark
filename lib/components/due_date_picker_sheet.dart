@@ -126,9 +126,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
   @override
   Widget build(BuildContext context) {
     return BottomPopup(
-      title: widget.initialDateTime == null
-          ? 'Add a due date'
-          : 'Edit due date',
+      title: 'Edit due date',
       onAction: () => Navigator.of(
         context,
       ).pop(DueDateSelection(_selectedDateTime)),
