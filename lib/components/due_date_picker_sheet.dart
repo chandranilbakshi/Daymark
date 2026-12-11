@@ -6,9 +6,7 @@ import 'bottom_popup.dart';
 class DueDateSelection {
   const DueDateSelection(this.dateTime) : cleared = false;
 
-  const DueDateSelection.clear()
-    : dateTime = null,
-      cleared = true;
+  const DueDateSelection.clear() : dateTime = null, cleared = true;
 
   final DateTime? dateTime;
   final bool cleared;
@@ -63,7 +61,8 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
   late DateTime _visibleMonth = _dateOnly(
     widget.initialDateTime ?? DateTime.now(),
   );
-  late TimeOfDay? _selectedTime = widget.initialDateTime == null ||
+  late TimeOfDay? _selectedTime =
+      widget.initialDateTime == null ||
           (widget.initialDateTime!.hour == 0 &&
               widget.initialDateTime!.minute == 0)
       ? null
@@ -102,7 +101,9 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
             .toDouble();
 
     return BottomPopup(
-      title: widget.initialDateTime == null ? 'Add a due date' : 'Edit due date',
+      title: widget.initialDateTime == null
+          ? 'Add a due date'
+          : 'Edit due date',
       onAction: () => Navigator.of(
         context,
       ).pop(DueDateSelection(_selectedDateTime)),
@@ -138,14 +139,16 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
                 _DateShortcut(
                   title: 'Today',
                   icon: Icons.calendar_month_outlined,
-                  selected: _selectedDate != null &&
+                  selected:
+                      _selectedDate != null &&
                       _isSameDate(_selectedDate!, DateTime.now()),
                   onTap: () => _selectDate(DateTime.now()),
                 ),
                 _DateShortcut(
                   title: 'Tomorrow',
                   icon: Icons.calendar_month_outlined,
-                  selected: _selectedDate != null &&
+                  selected:
+                      _selectedDate != null &&
                       _isSameDate(
                         _selectedDate!,
                         DateTime.now().add(const Duration(days: 1)),
@@ -261,7 +264,8 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
                 _CalendarDay(
                   date: date,
                   inCurrentMonth: date.month == _visibleMonth.month,
-                  selected: _selectedDate != null &&
+                  selected:
+                      _selectedDate != null &&
                       _isSameDate(date, _selectedDate!),
                   onTap: () => _selectDate(date),
                 ),
@@ -334,7 +338,7 @@ class _DateShortcut extends StatelessWidget {
                     : AppColors.textSecondary,
                 size: 20,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Text(
                 title,
                 style: const TextStyle(
@@ -401,7 +405,7 @@ class _SheetSectionRow extends StatelessWidget {
                     : AppColors.textSecondary,
                 size: 20,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
@@ -418,14 +422,14 @@ class _SheetSectionRow extends StatelessWidget {
                   tooltip: 'Clear $title',
                   visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints.tightFor(
-                    width: 40,
-                    height: 40,
+                    width: 20,
+                    height: 20,
                   ),
                   padding: EdgeInsets.zero,
                   icon: const Icon(
                     Icons.close_rounded,
                     color: AppColors.textSecondary,
-                    size: 18,
+                    size: 22,
                   ),
                 ),
             ],
@@ -470,7 +474,7 @@ class _ReminderHeader extends StatelessWidget {
                         : AppColors.textSecondary,
                     size: 20,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 8),
                   Text(
                     selectedLabel ?? 'Remind me',
                     style: const TextStyle(
@@ -486,21 +490,15 @@ class _ReminderHeader extends StatelessWidget {
                       tooltip: 'Clear reminder',
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints.tightFor(
-                        width: 40,
-                        height: 40,
+                        width: 20,
+                        height: 20,
                       ),
                       padding: EdgeInsets.zero,
                       icon: const Icon(
                         Icons.close_rounded,
                         color: AppColors.textSecondary,
-                        size: 18,
+                        size: 22,
                       ),
-                    )
-                  else
-                    Icon(
-                      expanded ? Icons.expand_less : Icons.expand_more,
-                      color: AppColors.textSecondary,
-                      size: 20,
                     ),
                 ],
               ),
