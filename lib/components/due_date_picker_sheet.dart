@@ -206,7 +206,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             child: Row(
               children: [
                 Expanded(
@@ -238,7 +238,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
+              padding: EdgeInsets.zero,
               child: Row(
                 children: [
                   for (final day in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
@@ -264,7 +264,7 @@ class _DueDatePickerSheetState extends State<DueDatePickerSheet> {
             crossAxisCount: 7,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+            padding: EdgeInsets.zero,
             childAspectRatio: 1.15,
             children: [
               for (final date in days)

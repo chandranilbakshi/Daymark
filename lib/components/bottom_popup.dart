@@ -9,12 +9,16 @@ class BottomPopup extends StatelessWidget {
     required this.onAction,
     required this.child,
     this.actionLabel = 'Done',
+    this.onClear,
+    this.clearLabel = 'Clear',
   });
 
   final String title;
   final String actionLabel;
   final VoidCallback onAction;
   final Widget child;
+  final VoidCallback? onClear;
+  final String clearLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +55,26 @@ class BottomPopup extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (onClear != null) ...[
+                  OutlinedButton(
+                    onPressed: onClear,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                      side: const BorderSide(color: AppColors.accentColor1),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      minimumSize: const Size(0, 38),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      clearLabel,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 TextButton(
                   onPressed: onAction,
                   style: TextButton.styleFrom(
